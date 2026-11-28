@@ -12,7 +12,11 @@ export const categorie: Categoria[] = [
   { id: 'c5', slug: 'tegoline', nome: 'Tegoline', descrizione: 'Piccole tegole decorate, da appendere o regalare.', ordine: 5, visibile: true },
   { id: 'c6', slug: 'vasi', nome: 'Vasi', descrizione: 'Vasi in vetro e ceramica con decori in carta.', ordine: 6, visibile: true },
   { id: 'c7', slug: 'quadri', nome: 'Quadri', descrizione: 'Quadri su legno con stucco, malta e carta.', ordine: 7, visibile: true },
-  { id: 'c8', slug: 'natale', nome: 'Natale', descrizione: 'Presepi e decorazioni natalizie in decoupage.', ordine: 8, visibile: true },
+  {
+    id: 'c8', slug: 'natale', nome: 'Natale', descrizione: 'Presepi e decorazioni natalizie in decoupage.', ordine: 8, visibile: true,
+    primoPianoFino: '2027-01-06',
+    primoPianoMessaggio: 'È tempo di Natale: guarda presepi e decorazioni fatti a mano, alcuni sono disponibili.',
+  },
 ];
 
 // Tinte calde dei segnaposto (niente verde)
@@ -32,6 +36,12 @@ function segnaposto(w: number, h: number, colore: string, etichetta: string): st
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
+export function slugify(testo: string): string {
+  return testo
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
 const quanteFoto: Record<string, number> = { c1: 6, c2: 5, c3: 7, c4: 6, c5: 5, c6: 6, c7: 6, c8: 12 };
 
 function generaFoto(): Foto[] {
@@ -49,7 +59,9 @@ function generaFoto(): Foto[] {
       elenco.push({
         id: `${cat.id}-f${i + 1}`,
         categoriaId: cat.id,
+        slug: titolo ? slugify(titolo) : `foto-${i + 1}`,
         titolo,
+        disponibilita: cat.id === 'c8' ? (i % 4 === 0 ? 'disponibile' : i % 4 === 1 ? 'su-richiesta' : undefined) : undefined,
         varianti: { s400: src, s1200: src, s2400: src },
         larghezza: w,
         altezza: h,

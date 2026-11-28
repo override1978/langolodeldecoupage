@@ -1,0 +1,82 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Icona from '../../../components/Icona.astro';
+import Condividi from '../../../components/Condividi.astro';
+import { sito } from '../../../config';
+import {
+  getCategorie, getFotoCategoria, altFoto, titoloFoto, urlFoto, etichettaDisponibilita,
+} from '../../../lib/dati';
+import type { Foto } from '../../../lib/tipi';
+
+export function getStaticPaths() {
+  return getCategorie().flatMap((c) =>
+    getFotoCategoria(c.id).map((f) => ({ params: { slug: c.slug, foto: f.slug }, props: { fotoId: f.id } })),
+  );
+}
+
+const { slug } = Astro.params;
+const { fotoId } = Astro.props as { fotoId: string };
+const categoria = getCategorie().find((c) => c.slug === slug)!;
+const tutte = getFotoCategoria(categoria.id);
+const indice = tutte.findIndex((f) => f.id === fotoId);
+const f = tutte.at(indice) as Foto;
+const prec = indice > 0 ? tutte.at(indice - 1) : undefined;
+const succ = indice < tutte.length - 1 ? tutte.at(indice + 1) : undefined;
+
+const titolo = titoloFoto(f);
+const urlAssoluto = new URL(urlFoto(f), Astro.site).href;
+// Per Facebook serve un'immagine vera (http/https): i segnaposto di prova non lo sono.
+const immagineOg = /^https?:/.test(f.varianti.s1200) ? f.varianti.s1200 : undefined;
+const oggetto = `Informazioni su: ${titolo}`;
+const descrizione = `${titolo} – ${categoria.nome}, lavoro di decoupage fatto a mano da ${sito.autrice}.`;
+---
+<Base titolo={`${titolo} | ${categoria.nome}`} descrizione={descrizione} attiva="lavori" immagineOg={immagineOg}>
+  <section class="section foto-pagina">
+    <div class="wrap">
+      <a class="torna" href={`/lavori/${categoria.slug}`}><Icona nome="indietro" /> {categoria.nome}</a>
+
+      <div class="foto-pagina__griglia">
+        <figure class="foto-pagina__img">
+          <img src={f.varianti.s1200} alt={altFoto(f)} width={f.larghezza} height={f.altezza} />
+        </figure>
+
+        <div class="foto-pagina__info">
+          {f.disponibilita && (
+            <span class={`badge ${f.disponibilita === 'disponibile' ? 'badge--pieno' : ''}`}>
+              {etichettaDisponibilita[f.disponibilita]}
+            </span>
+          )}
+          <h1>{titolo}</h1>
+          <p class="lead">
+            Dalla categoria <a href={`/lavori/${categoria.slug}`}>{categoria.nome}</a>.
+            {f.disponibilita === 'disponibile' && ' Questo lavoro è disponibile: scrivimi se ti interessa.'}
+            {f.disponibilita === 'su-richiesta' && ' Posso realizzarne uno simile su richiesta.'}
+          </p>
+          <div class="btn-row">
+            <a class="btn btn--primary" href={`/?oggetto=${encodeURIComponent(oggetto)}#contatti`}>Chiedimi informazioni</a>
+            <Condividi url={urlAssoluto} titolo={titolo} />
+          </div>
+
+          <nav class="sfoglia" aria-label="Altri lavori della categoria">
+            {prec ? <a href={urlFoto(prec)} rel="prev"><Icona nome="freccia-sx" /> Precedente</a> : <span />}
+            <span class="muted">{indice + 1} di {tutte.length}</span>
+            {succ ? <a href={urlFoto(succ)} rel="next">Successivo <Icona nome="freccia-dx" /></a> : <span />}
+          </nav>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .torna { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap); font-weight: 600; text-decoration: none; margin-bottom: 20px; }
+  .foto-pagina__griglia { display: grid; gap: 32px; align-items: start; }
+  @media (min-width: 900px) { .foto-pagina__griglia { grid-template-columns: 1.4fr 1fr; gap: 56px; } }
+  .foto-pagina__img { margin: 0; }
+  .foto-pagina__img img { width: 100%; border-radius: var(--r-card); max-height: 80vh; object-fit: contain; background: var(--surface-warm); }
+  .foto-pagina__info { display: grid; gap: 4px; }
+  .foto-pagina__info h1 { font-size: clamp(34px, 6vw, 48px); margin-top: 8px; }
+  .foto-pagina__info .btn-row { margin-top: 8px; }
+  .sfoglia { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 17px; }
+  .sfoglia a { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); font-weight: 600; text-decoration: none; }
+</style>

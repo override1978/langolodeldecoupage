@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Icona from '../../components/Icona.astro';
 import { sito } from '../../config';
-import { getCategorie, getFotoCategoria, altFoto } from '../../lib/dati';
+import { getCategorie, getFotoCategoria, altFoto, urlFoto, etichettaDisponibilita } from '../../lib/dati';
 
 export function getStaticPaths() {
   return getCategorie().map((c) => ({ params: { slug: c.slug } }));
@@ -59,6 +59,7 @@ const datiStrutturati = {
                 data-src={f.varianti.s2400}
                 data-alt={altFoto(f)}
                 data-titolo={f.titolo ?? ''}
+                data-pagina={urlFoto(f)}
                 aria-label={`Ingrandisci: ${altFoto(f)}`}
               >
                 <img
@@ -70,7 +71,14 @@ const datiStrutturati = {
                   decoding="async"
                 />
               </button>
-              {f.titolo && <figcaption>{f.titolo}</figcaption>}
+              {(f.titolo || f.disponibilita) && (
+                <figcaption>
+                  {f.titolo && <a href={urlFoto(f)}>{f.titolo}</a>}
+                  {f.disponibilita && (
+                    <span class={`badge ${f.disponibilita === 'disponibile' ? 'badge--pieno' : ''}`}>{etichettaDisponibilita[f.disponibilita]}</span>
+                  )}
+                </figcaption>
+              )}
             </figure>
           </li>
         ))}
@@ -81,6 +89,7 @@ const datiStrutturati = {
   <dialog class="lightbox" aria-label="Foto ingrandita">
     <div class="lightbox__barra">
       <span class="lightbox__conta" aria-live="polite"></span>
+      <a class="lightbox__scheda" href="#">Apri la scheda e condividi</a>
       <button type="button" class="lb-btn lb-chiudi" aria-label="Chiudi"><Icona nome="chiudi" /></button>
     </div>
     <figure class="lightbox__corpo">
@@ -113,7 +122,12 @@ const datiStrutturati = {
   .galleria__apri { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: var(--r-card); overflow: hidden; }
   .galleria__apri img { width: 100%; transition: transform .35s; }
   .galleria__apri:hover img { transform: scale(1.02); }
-  .galleria figcaption { margin-top: 8px; font-size: 16px; color: var(--ink-2); }
+  .galleria figcaption { margin-top: 8px; font-size: 16px; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .galleria figcaption a { color: var(--ink-2); text-decoration: none; }
+  .galleria figcaption a:hover { color: var(--accent-dark); text-decoration: underline; }
+  .lightbox__barra { gap: 12px; }
+  .lightbox__scheda { margin-left: auto; color: #F7F4EF; font-weight: 600; font-size: 16px; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 8px; }
+  .lightbox__scheda:hover { color: #fff; }
 
   .lightbox {
     width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
@@ -153,6 +167,7 @@ const datiStrutturati = {
   const img = dialog.querySelector('img')!;
   const didascalia = dialog.querySelector('figcaption')!;
   const conta = dialog.querySelector<HTMLElement>('.lightbox__conta')!;
+  const scheda = dialog.querySelector<HTMLAnchorElement>('.lightbox__scheda')!;
   const voci = Array.from(document.querySelectorAll<HTMLButtonElement>('.galleria__apri'));
   let corrente = 0;
   let origine: HTMLButtonElement | null = null;
@@ -164,6 +179,7 @@ const datiStrutturati = {
     img.alt = v.alt!;
     didascalia.textContent = v.titolo ?? '';
     conta.textContent = `${corrente + 1} di ${voci.length}`;
+    scheda.href = v.pagina!;
   }
 
   voci.forEach((b, i) => b.addEventListener('click', () => {

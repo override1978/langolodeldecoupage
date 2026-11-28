@@ -1,0 +1,34 @@
+---
+// Condivisione di un lavoro.
+// Computer: apre la finestra di condivisione di Facebook con l'anteprima (Open Graph della pagina).
+// Telefono: usa il menu di condivisione del sistema (Facebook, WhatsApp, Messaggi…), se disponibile.
+import Icona from './Icona.astro';
+
+interface Props { url: string; titolo: string; }
+const { url, titolo } = Astro.props;
+const facebook = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+---
+<a
+  class="btn btn--secondary condividi"
+  href={facebook}
+  target="_blank"
+  rel="noopener"
+  data-url={url}
+  data-titolo={titolo}
+>
+  <Icona nome="facebook" />
+  <span class="condividi__testo">Condividi su Facebook</span>
+</a>
+
+<script>
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  document.querySelectorAll<HTMLAnchorElement>('a.condividi').forEach((a) => {
+    if (!touch || typeof navigator.share !== 'function') return;
+    const testo = a.querySelector('.condividi__testo');
+    if (testo) testo.textContent = 'Condividi';
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      navigator.share({ title: a.dataset.titolo, url: a.dataset.url }).catch(() => {});
+    });
+  });
+</script>

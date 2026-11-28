@@ -8,7 +8,11 @@ export interface Categoria {
   copertinaFotoId?: string;  // se vuoto: la foto più recente
   ordine: number;            // posizione in Home
   visibile: boolean;
+  primoPianoFino?: string;   // AAAA-MM-GG incluso: fino a quel giorno la categoria è in primo piano in Home
+  primoPianoMessaggio?: string; // testo della fascia in Home (facoltativo)
 }
+
+export type Disponibilita = 'disponibile' | 'su-richiesta';
 
 export interface VariantiFoto {
   s400: string;
@@ -19,7 +23,9 @@ export interface VariantiFoto {
 export interface Foto {
   id: string;
   categoriaId: string;
+  slug: string;              // unico nella categoria: /lavori/{categoria}/{slug}
   titolo?: string;           // usato anche come testo alternativo
+  disponibilita?: Disponibilita; // assente = solo vetrina
   varianti: VariantiFoto;
   larghezza: number;
   altezza: number;
@@ -31,4 +37,5 @@ export interface Foto {
 export interface CategoriaConCopertina extends Categoria {
   copertina?: Foto;
   numeroFoto: number;
+  inPrimoPiano: boolean;
 }

@@ -11,7 +11,9 @@ interface Props {
 }
 const { titolo, descrizione, attiva, immagineOg } = Astro.props;
 const titoloCompleto = titolo ? `${titolo} | ${sito.nome}` : sito.nome;
-const canonico = new URL(Astro.url.pathname, Astro.site);
+// In build i file sono "pagina.html", ma l'indirizzo pubblico è senza estensione
+const percorso = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/') || '/';
+const canonico = new URL(percorso, Astro.site);
 const anno = new Date().getFullYear();
 ---
 <!doctype html>

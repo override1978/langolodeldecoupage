@@ -48,6 +48,11 @@
 <script>
   const form = document.querySelector<HTMLFormElement>('form.modulo');
   const esito = form?.querySelector<HTMLParagraphElement>('.esito');
+
+  // Arrivo da "Chiedimi informazioni": oggetto già scritto
+  const oggetto = new URLSearchParams(location.search).get('oggetto');
+  const campoOggetto = form?.querySelector<HTMLInputElement>('#c-oggetto');
+  if (oggetto && campoOggetto && !campoOggetto.value) campoOggetto.value = oggetto.slice(0, 200);
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!esito) return;

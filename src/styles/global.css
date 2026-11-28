@@ -89,5 +89,14 @@ a:hover { color: var(--accent); }
 .chip:hover { background: var(--border); color: var(--ink); }
 .chip[aria-current="page"] { background: var(--accent); color: #fff; }
 
+/* Etichette (In primo piano, Disponibile, Su richiesta) */
+.badge {
+  display: inline-flex; align-items: center; justify-self: start; width: fit-content;
+  padding: 3px 12px; border-radius: var(--r-pill);
+  background: var(--accent-soft); color: var(--accent-dark);
+  font: 600 14px/1.5 var(--font-sans); letter-spacing: 0.01em;
+}
+.badge--pieno { background: var(--accent); color: #fff; }
+
 /* Icone */
 .icon { width: 22px; height: 22px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
