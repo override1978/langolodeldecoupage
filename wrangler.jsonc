@@ -12,13 +12,12 @@
   },
   "observability": { "enabled": true },
 
-  // Database: categorie e foto. L'id va sostituito con quello restituito da
-  // `npx wrangler d1 create langolodeldecoupage` (in locale va bene anche questo segnaposto).
+  // Database: categorie e foto (Europa occidentale).
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "langolodeldecoupage",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "d51d22ae-26ed-48f5-9caa-c9ef227ccb30",
       "migrations_dir": "migrations"
     }
   ],
