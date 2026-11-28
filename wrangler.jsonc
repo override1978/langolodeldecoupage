@@ -1,0 +1,11 @@
+// Cloudflare Worker: per ora serve solo il sito statico generato da Astro in dist/.
+// Quando arriveranno API, D1 e R2 si aggiungono qui i binding e l'adattatore @astrojs/cloudflare.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "langolodeldecoupage",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

@@ -1,0 +1,158 @@
+---
+import Base from '../layouts/Base.astro';
+import Icona from '../components/Icona.astro';
+import ModuloContatti from '../components/ModuloContatti.astro';
+import { sito } from '../config';
+import { getCategorie, getRecenti, getInEvidenza, altFoto, nomeCategoria, slugCategoria } from '../lib/dati';
+
+const categorie = getCategorie();
+const recenti = getRecenti(4);
+const collage = getInEvidenza(3);
+---
+<Base
+  descrizione="Lavori di decoupage fatti a mano da Maria Carla Vallino a Saluggia: vasi, quadri, piatti, centrotavola e decorazioni di Natale."
+  attiva="home"
+  immagineOg={undefined}
+>
+  <!-- Apertura -->
+  <section class="section apertura">
+    <div class="wrap apertura__griglia">
+      <div>
+        <span class="eyebrow">Il mio pensiero</span>
+        <h1>Immaginare, creare, condividere.</h1>
+        <p class="lead">Oggetti di tutti i giorni che diventano pezzi unici, decorati a mano con carta, stucco e colori.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="#lavori">Guarda i miei lavori</a>
+          <a class="btn btn--secondary" href="/chi-sono">Chi sono</a>
+        </div>
+      </div>
+      <div class="collage">
+        {collage.map((f, i) => (
+          <a class={`collage__foto collage__foto--${i + 1}`} href={`/lavori/${slugCategoria(f.categoriaId)}`}>
+            <img src={f.varianti.s1200} alt={altFoto(f)} width={f.larghezza} height={f.altezza} />
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- I miei lavori -->
+  <section id="lavori" class="section section--white" aria-labelledby="t-lavori">
+    <div class="wrap">
+      <span class="eyebrow">Le categorie</span>
+      <h2 id="t-lavori">I miei lavori</h2>
+      <ul class="griglia-cat">
+        {categorie.map((c, i) => (
+          <li>
+            <a class="card-cat" href={`/lavori/${c.slug}`}>
+              {c.copertina && (
+                <img
+                  src={c.copertina.varianti.s400}
+                  alt=""
+                  width={400} height={300}
+                  loading={i < 4 ? 'eager' : 'lazy'}
+                />
+              )}
+              <div class="card-cat__testo">
+                <h3>{c.nome}</h3>
+                {c.descrizione && <p class="muted">{c.descrizione}</p>}
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- Appena aggiunti -->
+  <section class="section" aria-labelledby="t-recenti">
+    <div class="wrap">
+      <span class="eyebrow">Novità</span>
+      <h2 id="t-recenti">Appena aggiunti</h2>
+      <ul class="griglia-recenti">
+        {recenti.map((f) => (
+          <li>
+            <a href={`/lavori/${slugCategoria(f.categoriaId)}`} class="recente">
+              <img src={f.varianti.s400} alt={altFoto(f)} width={f.larghezza} height={f.altezza} loading="lazy" />
+              <span class="recente__titolo">{f.titolo ?? nomeCategoria(f.categoriaId)}</span>
+              <span class="recente__cat">{nomeCategoria(f.categoriaId)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- Qualcosa su di me -->
+  <section class="section section--warm" aria-labelledby="t-me">
+    <div class="wrap due-col">
+      <div class="ritratto" role="img" aria-label="Foto di Maria Carla (segnaposto)"></div>
+      <div>
+        <span class="eyebrow">Qualcosa su di me</span>
+        <h2 id="t-me">Benvenuta, o benvenuto, sul mio sito.</h2>
+        <p>Mi chiamo Maria Carla e da anni dedico il mio tempo libero al decoupage. Ogni lavoro nasce da un'idea, da un oggetto recuperato o da una carta che mi ha colpito.</p>
+        <p>Qui raccolgo le mie creazioni, divise per categoria: spero che vi piacciano e che vi diano qualche idea.</p>
+        <a class="btn btn--primary" href="/chi-sono">Continua a leggere</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contattami -->
+  <section id="contatti" class="section section--white" aria-labelledby="t-contatti">
+    <div class="wrap due-col due-col--top">
+      <div>
+        <span class="eyebrow">Scrivimi</span>
+        <h2 id="t-contatti">Contattami</h2>
+        <p class="lead">Per una curiosità, un lavoro su richiesta o solo per un saluto.</p>
+        <ul class="contatti">
+          <li><Icona nome="luogo" /><a href={sito.mapsUrl} rel="noopener" target="_blank">{sito.luogo}<span class="sr-only"> (apre Google Maps)</span></a></li>
+          {sito.email && <li><Icona nome="email" /><a href={`mailto:${sito.email}`}>{sito.email}</a></li>}
+          <li><Icona nome="telefono" /><a href={`tel:+39${sito.telefono.replace(/\s/g, '')}`}>{sito.telefono}</a></li>
+          {sito.facebookUrl && <li><Icona nome="facebook" /><a href={sito.facebookUrl} rel="noopener" target="_blank">Facebook</a></li>}
+          {sito.flickrUrl && <li><Icona nome="flickr" /><a href={sito.flickrUrl} rel="noopener" target="_blank">Flickr</a></li>}
+        </ul>
+      </div>
+      <ModuloContatti />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .apertura__griglia { display: grid; gap: 40px; align-items: center; }
+  @media (min-width: 900px) { .apertura__griglia { grid-template-columns: 1.05fr 1fr; gap: 56px; } }
+
+  .collage { display: grid; grid-template-columns: 1.2fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; aspect-ratio: 5 / 4; }
+  .collage__foto { border-radius: var(--r-card); overflow: hidden; display: block; }
+  .collage__foto--1 { grid-row: 1 / 3; }
+  .collage__foto img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+  .collage__foto:hover img { transform: scale(1.03); }
+
+  .griglia-cat { list-style: none; padding: 0; margin: 32px 0 0; display: grid; gap: 24px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+  .card-cat { display: flex; flex-direction: column; height: 100%; text-decoration: none; color: var(--ink); background: var(--bg); border-radius: var(--r-card); overflow: hidden; border: 1px solid var(--border); transition: box-shadow .2s, transform .2s; }
+  .card-cat:hover { color: var(--ink); box-shadow: 0 8px 24px rgb(43 38 34 / .1); transform: translateY(-2px); }
+  .card-cat img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  .card-cat__testo { padding: 16px 18px 20px; display: grid; gap: 4px; font-size: 17px; line-height: 1.45; }
+  .card-cat h3, .card-cat p { margin: 0; }
+
+  .griglia-recenti { list-style: none; padding: 0; margin: 32px 0 0; display: grid; gap: 20px; grid-template-columns: repeat(2, 1fr); }
+  @media (min-width: 900px) { .griglia-recenti { grid-template-columns: repeat(4, 1fr); } }
+  .recente { display: grid; gap: 2px; text-decoration: none; color: var(--ink); }
+  .recente img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--r-card); margin-bottom: 8px; }
+  .recente__titolo { font-weight: 600; font-size: 17px; line-height: 1.35; }
+  .recente__cat { color: var(--ink-3); font-size: 16px; }
+  .recente:hover .recente__titolo { color: var(--accent-dark); }
+
+  .due-col { display: grid; gap: 40px; align-items: center; }
+  .due-col--top { align-items: start; }
+  @media (min-width: 900px) { .due-col { grid-template-columns: 1fr 1fr; gap: 64px; } }
+
+  .ritratto {
+    aspect-ratio: 4 / 5; max-width: 440px; width: 100%; border-radius: var(--r-box);
+    background: linear-gradient(160deg, #D6A57E, #A7867A);
+  }
+
+  .contatti { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 6px; }
+  .contatti li { display: flex; align-items: center; gap: 14px; color: var(--accent-dark); }
+  .contatti a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--ink); font-weight: 500; }
+  .contatti a:hover { color: var(--accent-dark); }
+</style>

@@ -1,0 +1,78 @@
+---
+import Base from '../layouts/Base.astro';
+import { sito } from '../config';
+
+// TESTI PROVVISORI: vanno sostituiti con la bio di Maria Carla (o la sua versione riassunta) e fatti rileggere a lei.
+const materiali = ['Stucco', 'Malta', 'Pennelli', 'Carta', 'Colori'];
+
+const persona = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: sito.autrice,
+  address: { '@type': 'PostalAddress', addressLocality: 'Saluggia', addressRegion: 'VC', addressCountry: 'IT' },
+  url: new URL('/chi-sono', Astro.site).href,
+};
+---
+<Base titolo="Chi sono" descrizione={`${sito.autrice}: la passione per il decoupage, il laboratorio in soffitta e i materiali con cui lavoro.`} attiva="chi-sono">
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(persona)} />
+
+  <section class="section">
+    <div class="wrap apertura">
+      <div>
+        <span class="eyebrow">Chi sono</span>
+        <h1>{sito.autrice}</h1>
+        <p class="lead">Benvenuta, o benvenuto. Sono io che sto dietro a ogni lavoro che trovi su questo sito.</p>
+      </div>
+      <div class="ritratto" role="img" aria-label="Foto di Maria Carla (segnaposto)"></div>
+    </div>
+  </section>
+
+  <section class="section section--white">
+    <div class="wrap blocchi">
+      <article>
+        <h2>Come è cominciato</h2>
+        <p>Il decoupage è entrato nella mia vita quasi per caso, con un primo oggetto da rinnovare. Da allora non ho più smesso: ogni lavoro mi insegna qualcosa di nuovo.</p>
+      </article>
+      <article>
+        <h2>Il mio laboratorio in soffitta</h2>
+        <p>Lavoro nella mia soffitta, tra carte, barattoli e pennelli. È il mio angolo: da qui il nome del sito.</p>
+      </article>
+      <article>
+        <h2>Con cosa lavoro</h2>
+        <p>Pochi materiali, usati con pazienza:</p>
+        <ul class="materiali">
+          {materiali.map((m) => <li>{m}</li>)}
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="invito">
+        <h2>Ti va di dare un'occhiata?</h2>
+        <p class="lead">Sfoglia i miei lavori per categoria e, se qualcosa ti incuriosisce, scrivimi.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="/#lavori">Guarda i miei lavori</a>
+          <a class="btn btn--secondary" href="/#contatti">Scrivimi</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .apertura { display: grid; gap: 40px; align-items: center; }
+  @media (min-width: 900px) { .apertura { grid-template-columns: 1.2fr 1fr; gap: 64px; } }
+  .ritratto { aspect-ratio: 4 / 5; width: 100%; max-width: 440px; justify-self: center; border-radius: var(--r-box); background: linear-gradient(160deg, #D6A57E, #A7867A); }
+
+  .blocchi { display: grid; gap: 40px; }
+  @media (min-width: 900px) { .blocchi { grid-template-columns: repeat(3, 1fr); gap: 48px; } }
+  .blocchi h2 { font-size: 28px; }
+
+  .materiali { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  .materiali li { background: var(--surface-warm); border-radius: var(--r-pill); padding: 8px 16px; font-weight: 500; font-size: 16px; }
+
+  .invito { background: var(--accent-soft); border-radius: var(--r-box); padding: clamp(28px, 6vw, 56px); }
+  .invito .lead { color: var(--ink-2); }
+</style>

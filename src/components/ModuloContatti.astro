@@ -1,0 +1,83 @@
+---
+// Invia a POST /api/contatti (Worker, da fare). Campo nascosto "sito_web" = trappola anti-bot.
+---
+<form class="modulo" action="/api/contatti" method="post" novalidate>
+  <div class="campo">
+    <label for="c-nome">Nome</label>
+    <input id="c-nome" name="nome" type="text" autocomplete="name" required />
+  </div>
+  <div class="campo">
+    <label for="c-email">Email</label>
+    <input id="c-email" name="email" type="email" autocomplete="email" inputmode="email" required />
+  </div>
+  <div class="campo">
+    <label for="c-oggetto">Oggetto</label>
+    <input id="c-oggetto" name="oggetto" type="text" required />
+  </div>
+  <div class="campo">
+    <label for="c-messaggio">Messaggio <span class="facoltativo">(facoltativo)</span></label>
+    <textarea id="c-messaggio" name="messaggio" rows="5"></textarea>
+  </div>
+  <div class="trappola" aria-hidden="true">
+    <label for="c-sito">Non compilare questo campo</label>
+    <input id="c-sito" name="sito_web" type="text" tabindex="-1" autocomplete="off" />
+  </div>
+  <button class="btn btn--primary" type="submit">Invia il messaggio</button>
+  <p class="esito" role="status" aria-live="polite"></p>
+</form>
+
+<style>
+  .modulo { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-box); padding: clamp(20px, 4vw, 32px); display: grid; gap: 18px; }
+  .campo { display: grid; gap: 6px; }
+  label { font-weight: 600; font-size: 17px; }
+  .facoltativo { font-weight: 400; color: var(--ink-3); }
+  input, textarea {
+    width: 100%; min-height: var(--tap); padding: 12px 14px;
+    border: 1.5px solid var(--border-input); border-radius: var(--r-field); background: var(--surface);
+    font: 400 18px/1.4 var(--font-sans); color: var(--ink);
+  }
+  input:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+  input[aria-invalid='true'] { border-color: #B3261E; }
+  .trappola { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .modulo .btn { justify-self: start; }
+  .esito { margin: 0; font-weight: 500; }
+  .esito.ok { color: var(--accent-dark); background: var(--accent-soft); padding: 12px 16px; border-radius: var(--r-field); }
+  .esito.errore { color: #8C1D18; }
+</style>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('form.modulo');
+  const esito = form?.querySelector<HTMLParagraphElement>('.esito');
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!esito) return;
+    esito.className = 'esito';
+    let primoErrore: HTMLInputElement | null = null;
+    form.querySelectorAll<HTMLInputElement>('input[required]').forEach((el) => {
+      const valido = el.checkValidity() && el.value.trim() !== '';
+      el.setAttribute('aria-invalid', String(!valido));
+      if (!valido && !primoErrore) primoErrore = el;
+    });
+    if (primoErrore) {
+      esito.classList.add('errore');
+      esito.textContent = 'Controlla i campi evidenziati: nome, email e oggetto sono necessari.';
+      (primoErrore as HTMLInputElement).focus();
+      return;
+    }
+    const btn = form.querySelector('button')!;
+    btn.disabled = true;
+    esito.textContent = 'Invio in corso…';
+    try {
+      const r = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+      if (!r.ok) throw new Error(String(r.status));
+      form.reset();
+      esito.classList.add('ok');
+      esito.textContent = 'Grazie! Il messaggio è arrivato, ti risponderò appena possibile.';
+    } catch {
+      esito.classList.add('errore');
+      esito.textContent = 'Non è stato possibile inviare il messaggio. Riprova tra poco, oppure telefona.';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+</script>

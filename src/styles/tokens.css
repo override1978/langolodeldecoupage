@@ -1,0 +1,63 @@
+/* Design system – L'Angolo del decoupage
+   Neutri fissi + un solo accento. Cambiare palette = cambiare data-palette su <html>. */
+
+:root {
+  /* Neutri */
+  --bg: #F7F4EF;
+  --bg-admin: #F2EEE7;
+  --surface: #FFFFFF;
+  --surface-warm: #EFE9DF;
+  --chip: #E9E3D9;
+  --border: #E4DDD2;
+  --border-input: #CFC6B8;
+  --ink: #2B2622;
+  --ink-2: #4A433C;
+  --ink-3: #6B6259;
+
+  /* Accento: terracotta (base) */
+  --accent: #A64B2A;
+  --accent-dark: #7E3820;
+  --accent-soft: #F6E6DC;
+  --accent-border: #D9A88F;
+  --accent-bg: #FBF3EE;
+  --eyebrow: #7E3820;
+
+  /* Tipografia */
+  --font-serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fs-h1: clamp(40px, 9vw, 64px);
+  --fs-h2: clamp(32px, 7vw, 44px);
+  --fs-cat: 24px;
+  --fs-body: 18px;
+  --fs-label: 17px;
+  --fs-eyebrow: 15px;
+
+  /* Forme e spazi */
+  --max: 1200px;
+  --gutter: clamp(20px, 5vw, 32px);
+  --section-y: clamp(56px, 9vw, 88px);
+  --r-pill: 999px;
+  --r-field: 12px;
+  --r-card: 16px;
+  --r-box: 22px;
+  --btn-h: 52px;
+  --tap: 44px;
+}
+
+:root[data-palette="blu"] {
+  --accent: #2E4A7D;
+  --accent-dark: #213760;
+  --accent-soft: #E3E9F4;
+  --accent-border: #A3B4D3;
+  --accent-bg: #F3F6FB;
+  --eyebrow: #8A4A22;
+}
+
+:root[data-palette="prugna"] {
+  --accent: #6B3A5E;
+  --accent-dark: #502B46;
+  --accent-soft: #F0E4EC;
+  --accent-border: #C3A2B8;
+  --accent-bg: #F9F3F7;
+  --eyebrow: #502B46;
+}

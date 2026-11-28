@@ -1,0 +1,203 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icona from '../../components/Icona.astro';
+import { sito } from '../../config';
+import { getCategorie, getFotoCategoria, altFoto } from '../../lib/dati';
+
+export function getStaticPaths() {
+  return getCategorie().map((c) => ({ params: { slug: c.slug } }));
+}
+
+const { slug } = Astro.params;
+const tutte = getCategorie();
+const categoria = tutte.find((c) => c.slug === slug)!;
+const foto = getFotoCategoria(categoria.id);
+
+const titoloSeo = categoria.descrizione
+  ? `${categoria.nome} – ${categoria.descrizione.replace(/\.$/, '').toLowerCase()}`
+  : `${categoria.nome} in decoupage`;
+
+const datiStrutturati = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageGallery',
+  name: categoria.nome,
+  description: categoria.descrizione,
+  author: { '@type': 'Person', name: sito.autrice },
+  url: new URL(`/lavori/${categoria.slug}`, Astro.site).href,
+};
+---
+<Base titolo={titoloSeo} descrizione={categoria.descrizione ?? `${categoria.nome}: lavori di decoupage di ${sito.autrice}.`} attiva="lavori">
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(datiStrutturati)} />
+
+  <section class="section testa-cat">
+    <div class="wrap">
+      <a class="torna" href="/#lavori"><Icona nome="indietro" /> Tutti i lavori</a>
+      <h1>{categoria.nome}</h1>
+      {categoria.descrizione && <p class="lead">{categoria.descrizione}</p>}
+
+      <nav class="chips" aria-label="Categorie">
+        <ul>
+          {tutte.map((c) => (
+            <li><a class="chip" href={`/lavori/${c.slug}`} aria-current={c.slug === slug ? 'page' : undefined}>{c.nome}</a></li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  </section>
+
+  <section class="galleria-sez" aria-label={`Foto di ${categoria.nome}`}>
+    <div class="wrap">
+      <p class="muted conteggio">{foto.length} {foto.length === 1 ? 'lavoro' : 'lavori'}</p>
+      <ul class="galleria">
+        {foto.map((f, i) => (
+          <li>
+            <figure>
+              <button
+                type="button"
+                class="galleria__apri"
+                data-indice={i}
+                data-src={f.varianti.s2400}
+                data-alt={altFoto(f)}
+                data-titolo={f.titolo ?? ''}
+                aria-label={`Ingrandisci: ${altFoto(f)}`}
+              >
+                <img
+                  src={f.varianti.s1200}
+                  alt={altFoto(f)}
+                  width={f.larghezza}
+                  height={f.altezza}
+                  loading={i < 4 ? 'eager' : 'lazy'}
+                  decoding="async"
+                />
+              </button>
+              {f.titolo && <figcaption>{f.titolo}</figcaption>}
+            </figure>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <dialog class="lightbox" aria-label="Foto ingrandita">
+    <div class="lightbox__barra">
+      <span class="lightbox__conta" aria-live="polite"></span>
+      <button type="button" class="lb-btn lb-chiudi" aria-label="Chiudi"><Icona nome="chiudi" /></button>
+    </div>
+    <figure class="lightbox__corpo">
+      <img alt="" />
+      <figcaption></figcaption>
+    </figure>
+    <button type="button" class="lb-btn lb-prec" aria-label="Foto precedente"><Icona nome="freccia-sx" /></button>
+    <button type="button" class="lb-btn lb-succ" aria-label="Foto successiva"><Icona nome="freccia-dx" /></button>
+  </dialog>
+</Base>
+
+<style>
+  .testa-cat { padding-bottom: 24px; }
+  .torna { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap); font-weight: 600; text-decoration: none; margin-bottom: 12px; }
+
+  .chips { margin-top: 28px; }
+  .chips ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  @media (max-width: 759px) {
+    .chips { margin-inline: calc(var(--gutter) * -1); }
+    .chips ul { flex-wrap: nowrap; overflow-x: auto; padding: 4px var(--gutter) 8px; scroll-snap-type: x proximity; scrollbar-width: none; }
+    .chips ul::-webkit-scrollbar { display: none; }
+    .chips li { scroll-snap-align: start; }
+  }
+
+  .galleria-sez { padding-bottom: var(--section-y); }
+  .conteggio { margin-bottom: 16px; font-size: 16px; }
+  .galleria { list-style: none; margin: 0; padding: 0; columns: 280px 4; column-gap: 20px; }
+  .galleria li { break-inside: avoid; margin-bottom: 24px; }
+  .galleria figure { margin: 0; }
+  .galleria__apri { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: var(--r-card); overflow: hidden; }
+  .galleria__apri img { width: 100%; transition: transform .35s; }
+  .galleria__apri:hover img { transform: scale(1.02); }
+  .galleria figcaption { margin-top: 8px; font-size: 16px; color: var(--ink-2); }
+
+  .lightbox {
+    width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+    background: rgb(24 21 19 / .96); color: #fff;
+  }
+  .lightbox::backdrop { background: rgb(24 21 19 / .96); }
+  .lightbox[open] { display: grid; grid-template-rows: auto 1fr; }
+  .lightbox__barra { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; }
+  .lightbox__conta { font-size: 16px; color: #E9E3D9; padding-left: 8px; }
+  .lightbox__corpo { margin: 0; display: grid; grid-template-rows: 1fr auto; place-items: center; padding: 0 16px 20px; min-height: 0; touch-action: pan-y; }
+  .lightbox__corpo img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; min-height: 0; }
+  .lightbox__corpo figcaption { padding-top: 12px; font-size: 17px; color: #F7F4EF; text-align: center; min-height: 1.6em; }
+  .lb-btn {
+    display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
+    border: 0; background: rgb(255 255 255 / .12); color: #fff; cursor: pointer;
+  }
+  .lb-btn:hover { background: rgb(255 255 255 / .22); }
+  .lb-btn:focus-visible { outline-color: #fff; }
+  .lb-prec, .lb-succ { position: absolute; top: 50%; transform: translateY(-50%); }
+  .lb-prec { left: 16px; }
+  .lb-succ { right: 16px; }
+  @media (max-width: 759px) {
+    .lb-prec, .lb-succ { top: auto; bottom: 16px; transform: none; }
+    .lightbox__corpo { padding-bottom: 84px; }
+  }
+</style>
+
+<script>
+  // Su telefono la fila di categorie scorre: porta in vista quella attiva
+  const fila = document.querySelector<HTMLElement>('.chips ul');
+  const attiva = fila?.querySelector<HTMLElement>('[aria-current="page"]');
+  if (fila && attiva && fila.scrollWidth > fila.clientWidth) {
+    fila.scrollLeft = attiva.parentElement!.offsetLeft - (fila.clientWidth - attiva.offsetWidth) / 2;
+  }
+
+  const dialog = document.querySelector<HTMLDialogElement>('dialog.lightbox')!;
+  const img = dialog.querySelector('img')!;
+  const didascalia = dialog.querySelector('figcaption')!;
+  const conta = dialog.querySelector<HTMLElement>('.lightbox__conta')!;
+  const voci = Array.from(document.querySelectorAll<HTMLButtonElement>('.galleria__apri'));
+  let corrente = 0;
+  let origine: HTMLButtonElement | null = null;
+
+  function mostra(i: number) {
+    corrente = (i + voci.length) % voci.length;
+    const v = voci[corrente].dataset;
+    img.src = v.src!;
+    img.alt = v.alt!;
+    didascalia.textContent = v.titolo ?? '';
+    conta.textContent = `${corrente + 1} di ${voci.length}`;
+  }
+
+  voci.forEach((b, i) => b.addEventListener('click', () => {
+    origine = b;
+    mostra(i);
+    dialog.showModal(); // modale: il resto della pagina è inerte, il focus resta dentro
+    document.body.style.overflow = 'hidden';
+  }));
+
+  dialog.addEventListener('close', () => {
+    document.body.style.overflow = '';
+    origine?.focus();
+  });
+  dialog.querySelector('.lb-chiudi')!.addEventListener('click', () => dialog.close());
+  dialog.querySelector('.lb-prec')!.addEventListener('click', () => mostra(corrente - 1));
+  dialog.querySelector('.lb-succ')!.addEventListener('click', () => mostra(corrente + 1));
+  dialog.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); mostra(corrente - 1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); mostra(corrente + 1); }
+  });
+  // Clic sullo sfondo (non sulla foto o sui pulsanti) chiude
+  dialog.addEventListener('click', (e) => {
+    const t = e.target as Element;
+    if (t === dialog || t.classList.contains('lightbox__corpo')) dialog.close();
+  });
+
+  // Swipe su telefono
+  let x0: number | null = null, y0 = 0;
+  dialog.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  dialog.addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    const dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) mostra(corrente + (dx < 0 ? 1 : -1));
+    x0 = null;
+  });
+</script>

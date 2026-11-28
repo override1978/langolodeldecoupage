@@ -1,0 +1,34 @@
+// Modello dati (vedi hand-off, "Modello dati e architettura")
+
+export interface Categoria {
+  id: string;
+  slug: string;              // unico, per l'URL /lavori/{slug}
+  nome: string;
+  descrizione?: string;      // una riga
+  copertinaFotoId?: string;  // se vuoto: la foto più recente
+  ordine: number;            // posizione in Home
+  visibile: boolean;
+}
+
+export interface VariantiFoto {
+  s400: string;
+  s1200: string;
+  s2400: string;
+}
+
+export interface Foto {
+  id: string;
+  categoriaId: string;
+  titolo?: string;           // usato anche come testo alternativo
+  varianti: VariantiFoto;
+  larghezza: number;
+  altezza: number;
+  inEvidenza: boolean;       // candidata al collage della Home
+  ordine: number;
+  pubblicataIl: string;      // ISO 8601
+}
+
+export interface CategoriaConCopertina extends Categoria {
+  copertina?: Foto;
+  numeroFoto: number;
+}

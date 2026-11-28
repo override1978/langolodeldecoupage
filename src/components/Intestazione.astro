@@ -1,0 +1,97 @@
+---
+import Icona from './Icona.astro';
+import { sito } from '../config';
+
+interface Props { attiva?: 'home' | 'chi-sono' | 'lavori' | 'contatti'; }
+const { attiva } = Astro.props;
+
+const voci = [
+  { id: 'home', label: 'Home', href: '/' },
+  { id: 'chi-sono', label: 'Chi sono', href: '/chi-sono' },
+  { id: 'lavori', label: 'I miei lavori', href: '/#lavori' },
+  { id: 'contatti', label: 'Contatti', href: '/#contatti' },
+] as const;
+---
+<header class="testata">
+  <div class="wrap testata__riga">
+    <a class="logo" href="/">
+      <span class="logo__a" aria-hidden="true">A</span>
+      <span class="logo__nome">{sito.nome}</span>
+    </a>
+
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-principale">
+      <Icona nome="menu" />
+      <span>Menu</span>
+    </button>
+
+    <nav id="menu-principale" class="menu" aria-label="Menu principale">
+      <ul>
+        {voci.map((v) => (
+          <li>
+            <a href={v.href} aria-current={attiva === v.id ? 'page' : undefined}>{v.label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .testata {
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: saturate(1.2) blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .testata__riga { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; flex-wrap: wrap; }
+
+  .logo { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); min-height: var(--tap); }
+  .logo__a {
+    display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px;
+    background: var(--accent); color: #fff; font: 400 26px/1 var(--font-serif);
+  }
+  .logo__nome { font: 600 20px/1.2 var(--font-serif); }
+
+  .menu ul { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .menu a {
+    display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 16px;
+    border-radius: var(--r-pill); color: var(--ink-2); font-weight: 500; font-size: 17px; text-decoration: none;
+  }
+  .menu a:hover { color: var(--ink); background: var(--surface-warm); }
+  .menu a[aria-current='page'] { background: var(--chip); color: var(--ink); }
+
+  .menu-btn {
+    display: none; align-items: center; gap: 8px; min-height: var(--tap); padding: 0 16px;
+    border: 1.5px solid var(--border-input); border-radius: var(--r-pill); background: var(--surface);
+    font: 600 17px/1 var(--font-sans); color: var(--ink); cursor: pointer;
+  }
+
+  @media (max-width: 759px) {
+    .menu-btn { display: inline-flex; }
+    .menu { display: none; flex-basis: 100%; padding-bottom: 12px; }
+    .menu.aperto { display: block; }
+    .menu ul { flex-direction: column; gap: 4px; }
+    .menu a { display: flex; min-height: 48px; border-radius: var(--r-field); font-size: 18px; }
+    .testata__riga { gap: 8px; }
+    .logo { gap: 8px; min-width: 0; }
+    .logo__a { width: 36px; height: 36px; font-size: 24px; }
+    .logo__nome { font-size: clamp(15px, 4.3vw, 17px); white-space: nowrap; }
+    .menu-btn { padding: 0 12px; gap: 6px; }
+  }
+</style>
+
+<script>
+  const btn = document.querySelector<HTMLButtonElement>('.menu-btn');
+  const menu = document.getElementById('menu-principale');
+  if (btn && menu) {
+    const imposta = (aperto: boolean) => {
+      btn.setAttribute('aria-expanded', String(aperto));
+      menu.classList.toggle('aperto', aperto);
+    };
+    btn.addEventListener('click', () => imposta(btn.getAttribute('aria-expanded') !== 'true'));
+    menu.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) imposta(false); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') { imposta(false); btn.focus(); }
+    });
+  }
+</script>

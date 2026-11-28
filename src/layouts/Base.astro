@@ -1,0 +1,74 @@
+---
+import '../styles/global.css';
+import Intestazione from '../components/Intestazione.astro';
+import { sito } from '../config';
+
+interface Props {
+  titolo?: string;
+  descrizione: string;
+  attiva?: 'home' | 'chi-sono' | 'lavori' | 'contatti';
+  immagineOg?: string;
+}
+const { titolo, descrizione, attiva, immagineOg } = Astro.props;
+const titoloCompleto = titolo ? `${titolo} | ${sito.nome}` : sito.nome;
+const canonico = new URL(Astro.url.pathname, Astro.site);
+const anno = new Date().getFullYear();
+---
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titoloCompleto}</title>
+    <meta name="description" content={descrizione} />
+    {sito.preLancio && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="canonical" href={canonico} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#F7F4EF" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="it_IT" />
+    <meta property="og:site_name" content={sito.nome} />
+    <meta property="og:title" content={titoloCompleto} />
+    <meta property="og:description" content={descrizione} />
+    <meta property="og:url" content={canonico} />
+    {immagineOg && <meta property="og:image" content={immagineOg} />}
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap"
+    />
+
+    <!-- Anteprima palette per Maria Carla: ?palette=blu oppure ?palette=prugna -->
+    <script is:inline>
+      try {
+        var p = new URLSearchParams(location.search).get('palette');
+        if (p === 'blu' || p === 'prugna') document.documentElement.dataset.palette = p;
+      } catch (e) {}
+    </script>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenuto">Vai al contenuto</a>
+    <Intestazione attiva={attiva} />
+    <main id="contenuto">
+      <slot />
+    </main>
+    <footer class="piede">
+      <div class="wrap piede__riga">
+        <p>© {anno} {sito.nome} · {sito.autrice}</p>
+        <a href="/admin">Area riservata</a>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .piede { border-top: 1px solid var(--border); background: var(--bg); color: var(--ink-3); font-size: 16px; }
+  .piede__riga { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; padding-block: 28px; }
+  .piede p { margin: 0; }
+  .piede a { color: var(--ink-3); display: inline-flex; align-items: center; min-height: var(--tap); }
+  .piede a:hover { color: var(--ink); }
+</style>
