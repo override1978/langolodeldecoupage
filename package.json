@@ -6,13 +6,20 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview",
-    "deploy": "astro build && wrangler deploy"
+    "deploy": "astro build && wrangler d1 migrations apply DB --remote && wrangler deploy",
+    "preview": "astro build && wrangler dev",
+    "db:migra": "wrangler d1 migrations apply DB --local",
+    "db:prova": "node scripts/dati-di-prova.mjs",
+    "db:migra:remoto": "wrangler d1 migrations apply DB --remote",
+    "db:prova:remoto": "node scripts/dati-di-prova.mjs --remote",
+    "deploy:cloudflare": "wrangler d1 migrations apply DB --remote && wrangler deploy"
   },
   "dependencies": {
+    "@astrojs/cloudflare": "^12.6.13",
     "astro": "^5.18.2"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261128.1",
     "wrangler": "^4.86.0"
   }
 }

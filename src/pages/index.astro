@@ -3,12 +3,14 @@ import Base from '../layouts/Base.astro';
 import Icona from '../components/Icona.astro';
 import ModuloContatti from '../components/ModuloContatti.astro';
 import { sito } from '../config';
-import { getCategorie, getCategoriaInPrimoPiano, getRecenti, getInEvidenza, altFoto, nomeCategoria, urlFoto } from '../lib/dati';
+import { creaDati, altFoto, urlFoto } from '../lib/dati';
 
-const categorie = getCategorie();
-const primoPiano = getCategoriaInPrimoPiano();
-const recenti = getRecenti(4);
-const collage = getInEvidenza(3);
+export const prerender = false; // generata dal Worker a ogni visita, leggendo D1
+
+const dati = creaDati(Astro.locals.runtime.env.DB);
+const [categorie, primoPiano, recenti, collage] = await Promise.all([
+  dati.categorie(), dati.categoriaInPrimoPiano(), dati.recenti(4), dati.inEvidenza(3),
+]);
 ---
 <Base
   descrizione="Lavori di decoupage fatti a mano da Maria Carla Vallino a Saluggia: vasi, quadri, piatti, centrotavola e decorazioni di Natale."
@@ -91,8 +93,8 @@ const collage = getInEvidenza(3);
           <li>
             <a href={urlFoto(f)} class="recente">
               <img src={f.varianti.s400} alt={altFoto(f)} width={f.larghezza} height={f.altezza} loading="lazy" />
-              <span class="recente__titolo">{f.titolo ?? nomeCategoria(f.categoriaId)}</span>
-              <span class="recente__cat">{nomeCategoria(f.categoriaId)}</span>
+              <span class="recente__titolo">{f.titolo ?? f.categoriaNome}</span>
+              <span class="recente__cat">{f.categoriaNome}</span>
             </a>
           </li>
         ))}

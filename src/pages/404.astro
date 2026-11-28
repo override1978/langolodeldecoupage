@@ -1,5 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
+
+// Dinamica: così le pagine generate dal Worker possono mostrarla (Astro.rewrite('/404'))
+export const prerender = false;
+Astro.response.status = 404;
 ---
 <Base titolo="Pagina non trovata" descrizione="La pagina cercata non esiste.">
   <section class="section">

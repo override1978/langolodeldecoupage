@@ -3,30 +3,27 @@ import Base from '../../../layouts/Base.astro';
 import Icona from '../../../components/Icona.astro';
 import Condividi from '../../../components/Condividi.astro';
 import { sito } from '../../../config';
-import {
-  getCategorie, getFotoCategoria, altFoto, titoloFoto, urlFoto, etichettaDisponibilita,
-} from '../../../lib/dati';
+import { creaDati, altFoto, titoloFoto, urlFoto, etichettaDisponibilita } from '../../../lib/dati';
 import type { Foto } from '../../../lib/tipi';
 
-export function getStaticPaths() {
-  return getCategorie().flatMap((c) =>
-    getFotoCategoria(c.id).map((f) => ({ params: { slug: c.slug, foto: f.slug }, props: { fotoId: f.id } })),
-  );
-}
+export const prerender = false; // generata dal Worker a ogni visita, leggendo D1
 
-const { slug } = Astro.params;
-const { fotoId } = Astro.props as { fotoId: string };
-const categoria = getCategorie().find((c) => c.slug === slug)!;
-const tutte = getFotoCategoria(categoria.id);
-const indice = tutte.findIndex((f) => f.id === fotoId);
+const { slug, foto: slugFoto } = Astro.params;
+const dati = creaDati(Astro.locals.runtime.env.DB);
+const categoria = await dati.categoria(slug!);
+if (!categoria) return Astro.rewrite('/404');
+const tutte = await dati.fotoCategoria(categoria.id);
+const indice = tutte.findIndex((f) => f.slug === slugFoto);
+if (indice < 0) return Astro.rewrite('/404');
 const f = tutte.at(indice) as Foto;
 const prec = indice > 0 ? tutte.at(indice - 1) : undefined;
 const succ = indice < tutte.length - 1 ? tutte.at(indice + 1) : undefined;
 
 const titolo = titoloFoto(f);
 const urlAssoluto = new URL(urlFoto(f), Astro.site).href;
-// Per Facebook serve un'immagine vera (http/https): i segnaposto di prova non lo sono.
-const immagineOg = /^https?:/.test(f.varianti.s1200) ? f.varianti.s1200 : undefined;
+// Anteprima per Facebook: indirizzo assoluto della variante 1200px.
+// I segnaposto di prova sono SVG, che Facebook non mostra: li salto.
+const immagineOg = f.varianti.s1200.endsWith('.svg') ? undefined : new URL(f.varianti.s1200, Astro.site).href;
 const oggetto = `Informazioni su: ${titolo}`;
 const descrizione = `${titolo} – ${categoria.nome}, lavoro di decoupage fatto a mano da ${sito.autrice}.`;
 ---

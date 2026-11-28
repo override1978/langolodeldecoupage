@@ -1,12 +1,30 @@
-// Cloudflare Worker: per ora serve solo il sito statico generato da Astro in dist/.
-// Quando arriveranno API, D1 e R2 si aggiungono qui i binding e l'adattatore @astrojs/cloudflare.
+// Cloudflare Worker del sito: pagine (Astro), API, database D1 e foto su R2.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "langolodeldecoupage",
+  "main": "./dist/_worker.js/index.js",
   "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat"],
   "assets": {
+    "binding": "ASSETS",
     "directory": "./dist",
-    "not_found_handling": "404-page",
     "html_handling": "drop-trailing-slash"
-  }
+  },
+  "observability": { "enabled": true },
+
+  // Database: categorie e foto. L'id va sostituito con quello restituito da
+  // `npx wrangler d1 create langolodeldecoupage` (in locale va bene anche questo segnaposto).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "langolodeldecoupage",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Foto: le tre varianti WebP (400, 1200, 2400px) di ogni lavoro.
+  "r2_buckets": [
+    { "binding": "FOTO", "bucket_name": "langolodeldecoupage-foto" }
+  ]
 }

@@ -1,84 +1,147 @@
-// Accesso ai dati. Oggi legge i dati di prova; domani D1 / API (stesse firme).
+// Accesso ai dati su D1. Uso nelle pagine:
+//   const dati = creaDati(Astro.locals.runtime.env.DB);
+//   const categorie = await dati.categorie();
 
-import { categorie, foto } from '../data/prova';
-import type { Categoria, CategoriaConCopertina, Foto, Disponibilita } from './tipi';
+import type { D1Database } from '@cloudflare/workers-types';
+import type { CategoriaConCopertina, Foto, Disponibilita } from './tipi';
 
-const piuRecentiPrima = (a: Foto, b: Foto) => b.pubblicataIl.localeCompare(a.pubblicataIl);
+interface RigaCategoria {
+  id: string; slug: string; nome: string; descrizione: string | null; copertina_foto_id: string | null;
+  ordine: number; visibile: number; primo_piano_fino: string | null; primo_piano_messaggio: string | null;
+  numero_foto: number; copertina_id: string | null;
+}
 
-/** Data di oggi in Italia, AAAA-MM-GG. Con il sito statico vale il giorno della build:
- *  quando Home sarà generata dal Worker, il primo piano scadrà da solo il giorno giusto. */
-function oggi(): string {
+interface RigaFoto {
+  id: string; categoria_id: string | null; categoria_slug: string | null; categoria_nome: string | null;
+  slug: string; titolo: string | null; disponibilita: Disponibilita | null;
+  chiave_400: string; chiave_1200: string; chiave_2400: string;
+  larghezza: number; altezza: number; in_evidenza: number; ordine: number; pubblicata_il: string;
+}
+
+const SELECT_FOTO = `
+  SELECT f.*, c.slug AS categoria_slug, c.nome AS categoria_nome
+  FROM foto f LEFT JOIN categorie c ON c.id = f.categoria_id`;
+
+/** Indirizzo pubblico di un oggetto su R2 (servito da /img/…) */
+export const urlImmagine = (chiave: string) => `/img/${chiave}`;
+
+function inFoto(r: RigaFoto): Foto {
+  return {
+    id: r.id,
+    categoriaId: r.categoria_id,
+    categoriaSlug: r.categoria_slug,
+    categoriaNome: r.categoria_nome,
+    slug: r.slug,
+    titolo: r.titolo ?? undefined,
+    disponibilita: r.disponibilita ?? undefined,
+    varianti: { s400: urlImmagine(r.chiave_400), s1200: urlImmagine(r.chiave_1200), s2400: urlImmagine(r.chiave_2400) },
+    larghezza: r.larghezza,
+    altezza: r.altezza,
+    inEvidenza: r.in_evidenza === 1,
+    ordine: r.ordine,
+    pubblicataIl: r.pubblicata_il,
+  };
+}
+
+/** Data di oggi in Italia, AAAA-MM-GG: il primo piano scade da solo il giorno giusto. */
+export function oggi(): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date());
 }
 
-function eInPrimoPiano(c: Categoria, giorno = oggi()): boolean {
-  return !!c.primoPianoFino && c.primoPianoFino >= giorno;
-}
+export function creaDati(db: D1Database) {
+  let cacheCategorie: Promise<CategoriaConCopertina[]> | undefined;
 
-/** Categorie visibili: quella in primo piano per prima, poi l'ordine scelto in gestione. */
-export function getCategorie(): CategoriaConCopertina[] {
-  const giorno = oggi();
-  return categorie
-    .filter((c) => c.visibile)
-    .map((c) => {
-      const sue = foto.filter((f) => f.categoriaId === c.id).sort(piuRecentiPrima);
-      const copertina = sue.find((f) => f.id === c.copertinaFotoId) ?? sue[0];
-      return { ...c, copertina, numeroFoto: sue.length, inPrimoPiano: eInPrimoPiano(c, giorno) };
-    })
-    .sort((a, b) => Number(b.inPrimoPiano) - Number(a.inPrimoPiano) || a.ordine - b.ordine);
-}
+  /** Categorie visibili: quella in primo piano per prima, poi l'ordine scelto in gestione. */
+  function categorie(): Promise<CategoriaConCopertina[]> {
+    cacheCategorie ??= (async () => {
+      const { results } = await db.prepare(`
+        SELECT c.*,
+          (SELECT COUNT(*) FROM foto f WHERE f.categoria_id = c.id) AS numero_foto,
+          COALESCE(c.copertina_foto_id,
+            (SELECT f.id FROM foto f WHERE f.categoria_id = c.id ORDER BY f.pubblicata_il DESC LIMIT 1)) AS copertina_id
+        FROM categorie c WHERE c.visibile = 1`).all<RigaCategoria>();
 
-export function getCategoriaInPrimoPiano(): CategoriaConCopertina | undefined {
-  return getCategorie().find((c) => c.inPrimoPiano);
-}
+      const idCopertine = results.map((r) => r.copertina_id).filter(Boolean);
+      const copertine = new Map<string, Foto>();
+      if (idCopertine.length) {
+        const { results: righe } = await db
+          .prepare(`${SELECT_FOTO} WHERE f.id IN (SELECT value FROM json_each(?))`)
+          .bind(JSON.stringify(idCopertine))
+          .all<RigaFoto>();
+        for (const r of righe) copertine.set(r.id, inFoto(r));
+      }
 
-export function getCategoria(slug: string) {
-  return getCategorie().find((c) => c.slug === slug);
-}
+      const giorno = oggi();
+      return results
+        .map((r) => ({
+          id: r.id,
+          slug: r.slug,
+          nome: r.nome,
+          descrizione: r.descrizione ?? undefined,
+          copertinaFotoId: r.copertina_foto_id ?? undefined,
+          ordine: r.ordine,
+          visibile: r.visibile === 1,
+          primoPianoFino: r.primo_piano_fino ?? undefined,
+          primoPianoMessaggio: r.primo_piano_messaggio ?? undefined,
+          copertina: r.copertina_id ? copertine.get(r.copertina_id) : undefined,
+          numeroFoto: r.numero_foto,
+          inPrimoPiano: !!r.primo_piano_fino && r.primo_piano_fino >= giorno,
+        }))
+        .sort((a, b) => Number(b.inPrimoPiano) - Number(a.inPrimoPiano) || a.ordine - b.ordine);
+    })();
+    return cacheCategorie;
+  }
 
-export function getFotoCategoria(categoriaId: string): Foto[] {
-  return foto.filter((f) => f.categoriaId === categoriaId).sort((a, b) => a.ordine - b.ordine || piuRecentiPrima(a, b));
-}
+  async function categoria(slug: string) {
+    return (await categorie()).find((c) => c.slug === slug);
+  }
 
-export function getFoto(slugCat: string, slugFoto: string): Foto | undefined {
-  const cat = categorie.find((c) => c.slug === slugCat);
-  return cat ? foto.find((f) => f.categoriaId === cat.id && f.slug === slugFoto) : undefined;
-}
+  async function categoriaInPrimoPiano() {
+    return (await categorie()).find((c) => c.inPrimoPiano);
+  }
 
-export function getRecenti(n = 4): Foto[] {
-  const visibili = new Set(getCategorie().map((c) => c.id));
-  return foto.filter((f) => visibili.has(f.categoriaId)).sort(piuRecentiPrima).slice(0, n);
-}
+  async function fotoCategoria(categoriaId: string): Promise<Foto[]> {
+    const { results } = await db
+      .prepare(`${SELECT_FOTO} WHERE f.categoria_id = ? ORDER BY f.ordine, f.pubblicata_il DESC`)
+      .bind(categoriaId)
+      .all<RigaFoto>();
+    return results.map(inFoto);
+  }
 
-/** Foto del collage in Home: se c'è una categoria in primo piano, le sue (prima quelle in evidenza). */
-export function getInEvidenza(n = 3): Foto[] {
-  const primoPiano = getCategoriaInPrimoPiano();
-  const base = primoPiano ? foto.filter((f) => f.categoriaId === primoPiano.id) : foto;
-  const ordinate = [...base].sort((a, b) => Number(b.inEvidenza) - Number(a.inEvidenza) || piuRecentiPrima(a, b));
-  const scelte = primoPiano ? ordinate : ordinate.filter((f) => f.inEvidenza);
-  return (scelte.length >= n ? scelte : [...scelte, ...getRecenti(n + scelte.length).filter((f) => !scelte.includes(f))]).slice(0, n);
-}
+  async function recenti(n = 4): Promise<Foto[]> {
+    const { results } = await db
+      .prepare(`${SELECT_FOTO} WHERE c.visibile = 1 ORDER BY f.pubblicata_il DESC LIMIT ?`)
+      .bind(n)
+      .all<RigaFoto>();
+    return results.map(inFoto);
+  }
 
-export function nomeCategoria(categoriaId: string): string {
-  return categorie.find((c) => c.id === categoriaId)?.nome ?? '';
-}
+  /** Foto del collage in Home: se c'è una categoria in primo piano, le sue (prima quelle in evidenza). */
+  async function inEvidenza(n = 3): Promise<Foto[]> {
+    const primoPiano = await categoriaInPrimoPiano();
+    const { results } = primoPiano
+      ? await db.prepare(`${SELECT_FOTO} WHERE f.categoria_id = ? ORDER BY f.in_evidenza DESC, f.pubblicata_il DESC LIMIT ?`)
+          .bind(primoPiano.id, n).all<RigaFoto>()
+      : await db.prepare(`${SELECT_FOTO} WHERE c.visibile = 1 ORDER BY f.in_evidenza DESC, f.pubblicata_il DESC LIMIT ?`)
+          .bind(n).all<RigaFoto>();
+    return results.map(inFoto);
+  }
 
-export function slugCategoria(categoriaId: string): string {
-  return categorie.find((c) => c.id === categoriaId)?.slug ?? '';
+  return { categorie, categoria, categoriaInPrimoPiano, fotoCategoria, recenti, inEvidenza };
 }
 
 /** Indirizzo della pagina di una foto: /lavori/{categoria}/{foto} */
 export function urlFoto(f: Foto): string {
-  return `/lavori/${slugCategoria(f.categoriaId)}/${f.slug}`;
+  return `/lavori/${f.categoriaSlug}/${f.slug}`;
 }
 
 /** Testo alternativo: il titolo, altrimenti "[categoria] – lavoro di decoupage". */
 export function altFoto(f: Foto): string {
-  return f.titolo?.trim() || `${nomeCategoria(f.categoriaId)} – lavoro di decoupage`;
+  return f.titolo?.trim() || `${f.categoriaNome ?? 'Senza categoria'} – lavoro di decoupage`;
 }
 
 export function titoloFoto(f: Foto): string {
-  return f.titolo?.trim() || `${nomeCategoria(f.categoriaId)}, lavoro di decoupage`;
+  return f.titolo?.trim() || `${f.categoriaNome ?? 'Lavoro'}, lavoro di decoupage`;
 }
 
 export const etichettaDisponibilita: Record<Disponibilita, string> = {

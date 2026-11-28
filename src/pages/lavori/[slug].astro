@@ -2,16 +2,16 @@
 import Base from '../../layouts/Base.astro';
 import Icona from '../../components/Icona.astro';
 import { sito } from '../../config';
-import { getCategorie, getFotoCategoria, altFoto, urlFoto, etichettaDisponibilita } from '../../lib/dati';
+import { creaDati, altFoto, urlFoto, etichettaDisponibilita } from '../../lib/dati';
 
-export function getStaticPaths() {
-  return getCategorie().map((c) => ({ params: { slug: c.slug } }));
-}
+export const prerender = false; // generata dal Worker a ogni visita, leggendo D1
 
 const { slug } = Astro.params;
-const tutte = getCategorie();
-const categoria = tutte.find((c) => c.slug === slug)!;
-const foto = getFotoCategoria(categoria.id);
+const dati = creaDati(Astro.locals.runtime.env.DB);
+const tutte = await dati.categorie();
+const categoria = tutte.find((c) => c.slug === slug);
+if (!categoria) return Astro.rewrite('/404');
+const foto = await dati.fotoCategoria(categoria.id);
 
 const titoloSeo = categoria.descrizione
   ? `${categoria.nome} – ${categoria.descrizione.replace(/\.$/, '').toLowerCase()}`

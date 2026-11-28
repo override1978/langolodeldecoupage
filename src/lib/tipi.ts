@@ -22,7 +22,9 @@ export interface VariantiFoto {
 
 export interface Foto {
   id: string;
-  categoriaId: string;
+  categoriaId: string | null;    // null = "Senza categoria"
+  categoriaSlug: string | null;  // letti insieme alla foto (JOIN), per link e testi alternativi
+  categoriaNome: string | null;
   slug: string;              // unico nella categoria: /lavori/{categoria}/{slug}
   titolo?: string;           // usato anche come testo alternativo
   disponibilita?: Disponibilita; // assente = solo vetrina
