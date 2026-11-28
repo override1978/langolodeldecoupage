@@ -1,0 +1,184 @@
+---
+// Gestione: "Aggiungi nuovi lavori". Protetta dal middleware (Cloudflare Access).
+import Gestione from '../../layouts/Gestione.astro';
+import { categorieGestione } from '../../lib/gestione';
+
+export const prerender = false;
+
+const categorie = await categorieGestione(Astro.locals.runtime.env.DB);
+---
+<Gestione titolo="Aggiungi nuovi lavori">
+  <div class="wrap g-griglia">
+    <section class="g-passi" aria-labelledby="t-aggiungi">
+      <h1 id="t-aggiungi">Aggiungi nuovi lavori</h1>
+      <p class="lead">Scegli la categoria, aggiungi le foto e premi Pubblica.</p>
+
+      <div id="esito" class="g-esito" role="status" aria-live="polite" hidden></div>
+
+      <!-- 1. Categoria -->
+      <fieldset class="passo">
+        <legend><span class="passo__num" aria-hidden="true">1</span> Scegli la categoria</legend>
+        <div class="scelta-cat" id="scelta-cat">
+          {categorie.map((c) => (
+            <label class="chip-radio">
+              <input type="radio" name="categoria" value={c.id} data-nome={c.nome} data-slug={c.slug} />
+              <span>{c.nome}{!c.visibile && <em> (nascosta)</em>}</span>
+            </label>
+          ))}
+          <button type="button" class="chip chip--nuova" id="apri-nuova" aria-expanded="false" aria-controls="nuova-cat">+ Nuova categoria</button>
+        </div>
+        <div class="nuova-cat" id="nuova-cat" hidden>
+          <label for="nome-cat">Nome della nuova categoria</label>
+          <div class="nuova-cat__riga">
+            <input id="nome-cat" type="text" maxlength="60" autocomplete="off" />
+            <button type="button" class="btn btn--primary" id="crea-cat">Crea</button>
+            <button type="button" class="btn btn--secondary" id="annulla-cat">Annulla</button>
+          </div>
+          <p class="errore" id="errore-cat" role="alert"></p>
+        </div>
+      </fieldset>
+
+      <!-- 2. Foto -->
+      <fieldset class="passo">
+        <legend><span class="passo__num" aria-hidden="true">2</span> Aggiungi le foto</legend>
+
+        <div class="zona" id="zona">
+          <input id="scegli" class="sr-only" type="file" accept="image/*,.heic,.heif" multiple />
+          <label for="scegli" class="zona__testo">
+            <svg class="icon zona__icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-5 5m5-5l5 5M4 20h16" /></svg>
+            <span><strong>Trascina qui le foto</strong>, oppure clicca per sceglierle</span>
+          </label>
+        </div>
+
+        <div class="bottoni-tel">
+          <input id="scatta" class="sr-only" type="file" accept="image/*" capture="environment" />
+          <label for="scatta" class="btn btn--primary">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+            Scatta una foto
+          </label>
+          <input id="galleria" class="sr-only" type="file" accept="image/*,.heic,.heif" multiple />
+          <label for="galleria" class="btn btn--secondary">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 16l4-4 4 4 3-3 5 5" /></svg>
+            Dalla galleria
+          </label>
+        </div>
+
+        <ul class="anteprime" id="anteprime" aria-label="Foto da pubblicare"></ul>
+      </fieldset>
+
+      <!-- 3. Pubblica -->
+      <div class="barra-pubblica">
+        <button type="button" class="btn btn--primary btn--pubblica" id="pubblica" disabled>Pubblica</button>
+        <p class="barra-pubblica__nota" id="nota-pubblica">Aggiungi almeno una foto.</p>
+      </div>
+    </section>
+
+    <aside class="g-categorie" aria-labelledby="t-categorie">
+      <h2 id="t-categorie">Le tue categorie</h2>
+      <ul id="elenco-cat">
+        {categorie.map((c) => (
+          <li data-id={c.id}>
+            {c.copertina ? <img src={c.copertina} alt="" width="56" height="56" loading="lazy" /> : <span class="segnaposto" aria-hidden="true" />}
+            <span class="g-categorie__nome">
+              <a href={`/lavori/${c.slug}`} target="_blank" rel="noopener">{c.nome}</a>
+              <span class="muted"><span class="conta">{c.numeroFoto}</span> foto{!c.visibile && ' · nascosta'}</span>
+            </span>
+            <span class="badge nuove" hidden></span>
+          </li>
+        ))}
+      </ul>
+      <p class="muted g-categorie__nota">Rinominare, scegliere la copertina e cambiare l'ordine: in arrivo nel prossimo aggiornamento.</p>
+    </aside>
+  </div>
+</Gestione>
+
+<style is:global>
+  /* globale: anche gli elementi creati dallo script (nuove categorie) devono avere questi stili */
+  .g-griglia { display: grid; gap: 32px; padding-block: 32px; }
+  @media (min-width: 960px) { .g-griglia { grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-items: start; } }
+  h1 { font-size: clamp(34px, 6vw, 48px); }
+
+  .passo { border: 0; margin: 0 0 20px; padding: clamp(20px, 4vw, 28px); background: var(--surface); border-radius: var(--r-box); min-width: 0; }
+  .passo legend { float: left; width: 100%; display: flex; align-items: center; gap: 12px; padding: 0; margin-bottom: 18px; font: 600 22px/1.3 var(--font-serif); }
+  .passo > :not(legend) { clear: both; }
+  .passo__num { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #fff; font: 600 18px/1 var(--font-sans); flex: none; }
+
+  .scelta-cat { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip-radio { position: relative; }
+  .chip-radio input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .chip-radio span { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: var(--r-pill); background: var(--chip); font-weight: 500; font-size: 17px; }
+  .chip-radio input:checked + span { background: var(--accent); color: #fff; }
+  .chip-radio input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .chip-radio em { font-style: normal; opacity: .75; }
+  .chip--nuova { min-height: 48px; border: 1.5px dashed var(--accent-border); background: var(--accent-bg); color: var(--accent-dark); font-size: 17px; cursor: pointer; }
+
+  .nuova-cat { margin-top: 16px; display: grid; gap: 8px; }
+  .nuova-cat label { font-weight: 600; }
+  .nuova-cat__riga { display: flex; flex-wrap: wrap; gap: 10px; }
+  .nuova-cat input { flex: 1 1 220px; min-height: var(--btn-h); padding: 0 16px; border: 1.5px solid var(--border-input); border-radius: var(--r-field); font: 400 18px var(--font-sans); }
+  .errore { margin: 0; color: #8C1D18; font-weight: 500; }
+  .errore:empty { display: none; }
+
+  .zona { border: 2px dashed var(--accent-border); background: var(--accent-bg); border-radius: var(--r-box); transition: background-color .15s; }
+  .zona.sopra { background: var(--accent-soft); }
+  .zona:focus-within { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .zona__testo { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 20px; text-align: center; cursor: pointer; color: var(--ink-2); }
+  .zona__icona { width: 36px; height: 36px; color: var(--accent); }
+  .bottoni-tel { display: none; flex-wrap: wrap; gap: 12px; }
+  .bottoni-tel .btn { flex: 1 1 190px; min-height: 64px; font-size: 18px; white-space: nowrap; }
+  .bottoni-tel input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 3px; }
+  @media (pointer: coarse) {
+    .zona { display: none; }
+    .bottoni-tel { display: flex; }
+  }
+
+  .anteprime { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  .anteprime:empty { display: none; }
+
+  .barra-pubblica { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+  .btn--pubblica { min-height: 60px; padding: 0 36px; font-size: 19px; }
+  .btn--pubblica:disabled { background: var(--chip); color: var(--ink-3); cursor: not-allowed; }
+  .barra-pubblica__nota { margin: 0; color: var(--ink-3); font-size: 16px; }
+  @media (max-width: 759px) {
+    .barra-pubblica { position: sticky; bottom: 0; z-index: 10; margin-inline: calc(var(--gutter) * -1); padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -6px 18px rgb(43 38 34 / .06); }
+    .btn--pubblica { width: 100%; }
+    .barra-pubblica__nota { width: 100%; text-align: center; }
+    .anteprime { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  }
+
+  .g-categorie { background: var(--surface); border-radius: var(--r-box); padding: 24px; }
+  .g-categorie h2 { font-size: 26px; margin-bottom: 16px; }
+  .g-categorie ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .g-categorie li { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 12px; padding: 6px 0; }
+  .g-categorie img, .segnaposto { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: var(--surface-warm); display: block; }
+  .g-categorie__nome { display: grid; line-height: 1.35; font-size: 17px; }
+  .g-categorie__nome a { color: var(--ink); font-weight: 600; text-decoration: none; }
+  .g-categorie__nome a:hover { text-decoration: underline; }
+  .g-categorie__nome .muted { font-size: 15px; }
+  .g-categorie__nota { font-size: 15px; margin: 16px 0 0; }
+  @media (max-width: 959px) { .g-categorie { order: 2; } }
+</style>
+
+<style is:global>
+  /* elementi creati dallo script */
+  .anteprima { position: relative; display: grid; gap: 6px; }
+  .anteprima__img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: var(--surface-warm); display: block; }
+  .anteprima__togli { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgb(43 38 34 / .72); color: #fff; display: grid; place-items: center; cursor: pointer; }
+  .anteprima__togli:hover { background: rgb(43 38 34 / .9); }
+  .anteprima__titolo { width: 100%; min-height: var(--tap); padding: 8px 10px; border: 1.5px solid var(--border-input); border-radius: 10px; font: 400 16px var(--font-sans); }
+  .anteprima__stato { font-size: 14px; color: var(--ink-3); min-height: 1.4em; }
+  .anteprima[data-stato='lavoro'] .anteprima__img { opacity: .6; }
+  .anteprima[data-stato='errore'] .anteprima__img { outline: 3px solid #B3261E; outline-offset: -3px; }
+  .anteprima[data-stato='errore'] .anteprima__stato { color: #8C1D18; font-weight: 500; }
+  .anteprima__riprova { justify-self: start; border: 0; background: none; padding: 4px 0; color: var(--accent-dark); font: 600 15px var(--font-sans); text-decoration: underline; cursor: pointer; min-height: var(--tap); }
+  @media (pointer: coarse) and (max-width: 759px) { .anteprima__titolo { display: none; } }
+
+  .g-esito { margin-bottom: 20px; padding: 18px 22px; border-radius: var(--r-box); background: var(--accent-soft); border: 1px solid var(--accent-border); }
+  .g-esito p { margin: 0 0 10px; font: 600 20px/1.35 var(--font-serif); }
+  .g-esito.errore-esito { background: #FBEBEB; border-color: #E8B4B0; }
+  .g-esito .btn-row .btn { min-height: 46px; font-size: 16px; padding: 0 20px; }
+</style>
+
+<script>
+  import '../../scripts/gestione';
+</script>

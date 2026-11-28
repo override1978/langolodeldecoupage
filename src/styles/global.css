@@ -19,6 +19,9 @@ body {
 
 img { max-width: 100%; height: auto; display: block; }
 
+/* "hidden" vince sempre sugli stili dei componenti (es. display: grid) */
+[hidden] { display: none !important; }
+
 h1, h2, h3 {
   font-family: var(--font-serif);
   font-weight: 400;

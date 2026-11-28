@@ -12,6 +12,13 @@
   },
   "observability": { "enabled": true },
 
+  // Cloudflare Access per la gestione (/admin, /api/admin). Finché sono vuote nessuno entra.
+  // Si trovano in Zero Trust → Access → Applicazioni → (l'app della gestione).
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": ""
+  },
+
   // Database: categorie e foto (Europa occidentale).
   "d1_databases": [
     {
