@@ -4,13 +4,17 @@ import Icona from '../components/Icona.astro';
 import ModuloContatti from '../components/ModuloContatti.astro';
 import { sito } from '../config';
 import { creaDati, altFoto, urlFoto, immagineAnteprima } from '../lib/dati';
+import { leggiTesti } from '../lib/testi';
 
 export const prerender = false; // generata dal Worker a ogni visita, leggendo D1
 
 const dati = creaDati(Astro.locals.runtime.env.DB);
-const [categorie, primoPiano, recenti, collage, amati] = await Promise.all([
+const [categorie, primoPiano, recenti, collage, amati, testi] = await Promise.all([
   dati.categorie(), dati.categoriaInPrimoPiano(), dati.recenti(4), dati.inEvidenza(3), dati.piuAmati(4),
+  leggiTesti(Astro.locals.runtime.env.DB),
 ]);
+const { t, ritratto } = testi;
+const paragrafi = (s: string) => s.split(/\n+/).filter(Boolean);
 // "I più amati" compare quando almeno due lavori hanno ricevuto cuori
 const mostraAmati = amati.length >= 2;
 ---
@@ -23,9 +27,9 @@ const mostraAmati = amati.length >= 2;
   <section class="section apertura">
     <div class="wrap apertura__griglia">
       <div>
-        <span class="eyebrow">Il mio pensiero</span>
-        <h1>Immaginare, creare, condividere.</h1>
-        <p class="lead">Vasi, piatti, tegole e quadri decorati a mano nella mia mansarda, con carta, stucco e colori.</p>
+        <span class="eyebrow">{t('home.occhiello')}</span>
+        <h1>{t('home.titolo')}</h1>
+        <p class="lead">{t('home.sottotitolo')}</p>
         <div class="btn-row">
           <a class="btn btn--primary" href="#lavori">Guarda i miei lavori</a>
           <a class="btn btn--secondary" href="/chi-sono">Chi sono</a>
@@ -131,11 +135,11 @@ const mostraAmati = amati.length >= 2;
   <!-- Qualcosa su di me -->
   <section class="section section--warm" aria-labelledby="t-me">
     <div class="wrap due-col">
-      <img class="ritratto" src="/immagini/maria-carla.webp" width="451" height="429" alt="Maria Carla Vallino" loading="lazy" />
+      <img class="ritratto" src={ritratto.url} width={ritratto.larghezza} height={ritratto.altezza} alt="Maria Carla Vallino" loading="lazy" />
       <div>
         <span class="eyebrow">Qualcosa su di me</span>
-        <h2 id="t-me">Benvenuta, o benvenuto, sul mio sito.</h2>
-        <p>Sono Maria Carla. Se vuoi sapere qualcosa in più su di me e su come è nata la mia passione, questa pagina è per te.</p>
+        <h2 id="t-me">{t('me.titolo')}</h2>
+        {paragrafi(t('me.testo')).map((p) => <p>{p}</p>)}
         <a class="btn btn--primary" href="/chi-sono">Continua a leggere</a>
       </div>
     </div>
@@ -146,8 +150,8 @@ const mostraAmati = amati.length >= 2;
     <div class="wrap due-col due-col--top">
       <div>
         <span class="eyebrow">Scrivimi</span>
-        <h2 id="t-contatti">Contattami</h2>
-        <p class="lead">Se hai piacere di scrivermi per confrontarti su idee e lavori, o semplicemente per parlare di decoupage, compila il modulo: ti risponderò con molto piacere.</p>
+        <h2 id="t-contatti">{t('contatti.titolo')}</h2>
+        {paragrafi(t('contatti.testo')).map((p) => <p class="lead">{p}</p>)}
         <ul class="contatti">
           <li><Icona nome="luogo" /><a href={sito.mapsUrl} rel="noopener" target="_blank">{sito.luogo}<span class="sr-only"> (apre Google Maps)</span></a></li>
           {sito.email && <li><Icona nome="email" /><a href={`mailto:${sito.email}`}>{sito.email}</a></li>}

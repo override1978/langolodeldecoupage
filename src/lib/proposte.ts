@@ -94,3 +94,32 @@ export async function proponiTestoCategoria(
   if (r.stop_reason === 'refusal' || !r.parsed_output) throw new Error('proposta non riuscita');
   return r.parsed_output.testo.trim().replace(/^["«“]|["»”]$/g, '').slice(0, tipo === 'descrizione' ? 200 : 200);
 }
+
+// --- Testi del sito (Home, Chi sono): stessa voce di Maria Carla, solo fatti già presenti
+
+const ISTRUZIONI_TESTO_SITO = `Riscrivi un testo del sito di Maria Carla Vallino, che realizza lavori di decoupage fatti a mano nella mansarda di casa a Saluggia. Scrivi in italiano, in prima persona come Maria Carla, dando del tu a chi legge. Il tono è semplice, caldo e personale, mai pubblicitario: niente punti esclamativi, niente superlativi, niente parole come "unico", "esclusivo", "imperdibile".
+
+Usa solo i fatti che compaiono nel testo attuale e negli altri testi del sito che ti vengono dati (per esempio che è infermiera, che il laboratorio è in mansarda, i materiali, i gatti). Non inventare date, premi, corsi, numeri o altri fatti nuovi. Tieni lo spirito e le espressioni personali del testo attuale (anche le battute), migliorandone la scorrevolezza. Rispetta la lunghezza massima indicata. Se ti viene chiesto un elenco, rispondi con voci brevi separate da virgola.`;
+
+export async function proponiTestoSito(
+  apiKey: string,
+  campo: { sezione: string; etichetta: string; tipo: string; max: number; attuale: string },
+  altri: { etichetta: string; testo: string }[],
+): Promise<string> {
+  client ??= new Anthropic({ apiKey, maxRetries: 1, timeout: 45_000 });
+  const contesto = altri.map((a) => `- ${a.etichetta}: ${a.testo}`).join('\n');
+  const r = await client.beta.messages.parse({
+    model: 'claude-opus-5-5',
+    max_tokens: 4096,
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    output_config: { effort: 'low', format: betaZodOutputFormat(TestoCategoria) },
+    system: ISTRUZIONI_TESTO_SITO,
+    messages: [{
+      role: 'user',
+      content: `Testo da riscrivere: ${campo.sezione} – ${campo.etichetta}\nTipo: ${campo.tipo === 'elenco' ? 'elenco di voci separate da virgola' : campo.tipo === 'riga' ? 'una sola frase breve' : 'una o poche frasi'}\nLunghezza massima: ${campo.max} caratteri\n\nTesto attuale:\n${campo.attuale || '(vuoto)'}\n\nAltri testi del sito, per contesto e per i fatti:\n${contesto}`,
+    }],
+  });
+  if (r.stop_reason === 'refusal' || !r.parsed_output) throw new Error('proposta non riuscita');
+  return r.parsed_output.testo.trim().replace(/^["«“]|["»”]$/g, '').slice(0, campo.max);
+}

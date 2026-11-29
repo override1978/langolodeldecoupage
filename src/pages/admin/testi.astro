@@ -1,0 +1,181 @@
+---
+// Gestione: testi del sito (Home, Chi sono) e foto di Maria Carla, con proposte di Claude.
+import Gestione from '../../layouts/Gestione.astro';
+import { TESTI, leggiTesti, RITRATTO_PREDEFINITO } from '../../lib/testi';
+
+export const prerender = false;
+
+const { t, ritratto, personalizzati } = await leggiTesti(Astro.locals.runtime.env.DB);
+const ai = !!Astro.locals.runtime.env.ANTHROPIC_API_KEY;
+const sezioni = [...new Set(TESTI.map((d) => d.sezione))];
+const fotoPersonalizzata = ritratto.url !== RITRATTO_PREDEFINITO.url;
+---
+<Gestione titolo="Testi del sito" attiva="testi">
+  <div class="wrap x-pagina">
+    <h1>Testi del sito</h1>
+    <p class="lead">Qui cambi i testi della Home e di Chi sono, e la tua foto. {ai && 'Con "✨ Proponi" ricevi un suggerimento da rivedere.'} Le modifiche vanno sul sito quando premi Salva.</p>
+
+    <section class="x-blocco" aria-labelledby="t-foto">
+      <h2 id="t-foto">La tua foto</h2>
+      <p class="x-aiuto">Compare in Chi sono e in "Qualcosa su di me" nella Home.</p>
+      <div class="x-foto">
+        <img id="ritratto" src={ritratto.url} alt="La tua foto attuale" width={ritratto.larghezza} height={ritratto.altezza} />
+        <div class="x-foto__azioni">
+          <input id="nuova-foto" class="sr-only" type="file" accept="image/*,.heic,.heif" />
+          <label for="nuova-foto" class="btn btn--primary">Cambia foto</label>
+          <button type="button" class="btn btn--secondary" id="foto-predefinita" hidden={!fotoPersonalizzata}>Rimetti la foto di prima</button>
+          <p id="esito-foto" class="x-esito" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <form id="testi" novalidate>
+      {sezioni.map((sezione) => (
+        <section class="x-blocco">
+          <h2>{sezione}</h2>
+          {TESTI.filter((d) => d.sezione === sezione).map((d) => (
+            <div class="x-campo" data-chiave={d.chiave} data-predefinito={d.predefinito}>
+              <div class="x-etichetta">
+                <label for={d.chiave}>{d.etichetta}</label>
+                <span class="x-strumenti">
+                  {ai && <button type="button" class="x-ai" data-proponi>✨ Proponi</button>}
+                  <button type="button" class="x-ripristina" data-ripristina hidden={!personalizzati.has(d.chiave)}>Ripristina</button>
+                </span>
+              </div>
+              {d.tipo === 'paragrafo'
+                ? <textarea id={d.chiave} name={d.chiave} rows={d.max > 300 ? 4 : 3} maxlength={d.max}>{t(d.chiave)}</textarea>
+                : <input id={d.chiave} name={d.chiave} type="text" maxlength={d.max} value={t(d.chiave)} />}
+            </div>
+          ))}
+        </section>
+      ))}
+
+      <div class="x-barra">
+        <button type="submit" class="btn btn--primary x-salva">Salva i testi</button>
+        <p id="esito" class="x-esito" role="status" aria-live="polite"></p>
+        <a href="/" target="_blank" rel="noopener">Vedi il sito<span class="sr-only"> (si apre in una nuova scheda)</span></a>
+      </div>
+    </form>
+  </div>
+</Gestione>
+
+<style>
+  .x-pagina { padding-block: 32px 24px; max-width: 820px; }
+  h1 { font-size: clamp(34px, 6vw, 48px); }
+  .x-blocco { background: var(--surface); border-radius: var(--r-box); padding: clamp(18px, 4vw, 28px); margin-bottom: 16px; display: grid; gap: 16px; }
+  .x-blocco h2 { font-size: 22px; margin: 0; }
+  .x-aiuto { margin: -8px 0 0; font-size: 15px; color: var(--ink-3); }
+  .x-foto { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center; }
+  .x-foto img { width: 160px; height: 160px; object-fit: cover; border-radius: var(--r-card); background: var(--surface-warm); }
+  .x-foto__azioni { display: grid; gap: 10px; justify-items: start; }
+  .x-foto__azioni input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .x-campo { display: grid; gap: 6px; }
+  .x-etichetta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
+  .x-etichetta label { font-weight: 600; font-size: 17px; }
+  .x-strumenti { display: flex; gap: 8px; }
+  .x-campo input, .x-campo textarea { width: 100%; min-height: var(--tap); padding: 12px 14px; border: 1.5px solid var(--border-input); border-radius: var(--r-field); background: var(--surface); font: 400 18px/1.45 var(--font-sans); color: var(--ink); }
+  .x-campo.cambiato input, .x-campo.cambiato textarea { border-color: var(--accent); }
+  .x-ai, .x-ripristina { border: 0; border-radius: var(--r-pill); min-height: 40px; padding: 0 14px; font: 600 15px var(--font-sans); cursor: pointer; white-space: nowrap; }
+  .x-ai { background: var(--accent-soft); color: var(--accent-dark); }
+  .x-ripristina { background: var(--chip); color: var(--ink-2); }
+  .x-ai:disabled { opacity: .6; cursor: wait; }
+  .x-barra { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 14px 16px; margin: 0 -16px; background: var(--bg-admin); border-top: 1px solid var(--border); }
+  .x-barra a { font-weight: 600; margin-left: auto; }
+  .x-esito { margin: 0; font-weight: 500; font-size: 16px; }
+  .x-esito:empty { display: none; }
+  .x-esito.ok { color: var(--accent-dark); }
+  .x-esito.errore { color: #8C1D18; }
+</style>
+
+<script>
+  import { ridimensiona } from '../../scripts/ridimensiona';
+
+  const form = document.querySelector<HTMLFormElement>('#testi')!;
+  const esito = document.querySelector<HTMLParagraphElement>('#esito')!;
+  const campi = [...form.querySelectorAll<HTMLDivElement>('.x-campo')];
+  const valore = (c: HTMLDivElement) => c.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea')!;
+  const iniziali = new Map(campi.map((c) => [c.dataset.chiave!, valore(c).value]));
+  const avvisa = (el: HTMLElement, testo: string, tipo = '') => { el.textContent = testo; el.className = `x-esito ${tipo}`; };
+  const cambiati = () => campi.filter((c) => valore(c).value !== iniziali.get(c.dataset.chiave!));
+  const segna = () => campi.forEach((c) => c.classList.toggle('cambiato', valore(c).value !== iniziali.get(c.dataset.chiave!)));
+
+  form.addEventListener('input', () => { segna(); avvisa(esito, ''); });
+  window.addEventListener('beforeunload', (e) => { if (cambiati().length) e.preventDefault(); });
+
+  // Ripristina: torna al testo predefinito (quello scritto all'inizio)
+  form.querySelectorAll<HTMLButtonElement>('[data-ripristina]').forEach((b) => b.addEventListener('click', () => {
+    const c = b.closest<HTMLDivElement>('.x-campo')!;
+    valore(c).value = c.dataset.predefinito!;
+    segna();
+  }));
+
+  // ✨ Proponi: Claude riscrive questo testo tenendo conto degli altri
+  form.querySelectorAll<HTMLButtonElement>('[data-proponi]').forEach((b) => b.addEventListener('click', async () => {
+    const c = b.closest<HTMLDivElement>('.x-campo')!;
+    const testi = Object.fromEntries(campi.map((x) => [x.dataset.chiave!, valore(x).value]));
+    b.disabled = true; b.textContent = 'Ci penso…';
+    try {
+      const r = await fetch('/api/admin/proponi-testo', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chiave: c.dataset.chiave, attuale: valore(c).value, testi }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.errore ?? 'Proposta non riuscita.');
+      valore(c).value = d.testo;
+      segna();
+      avvisa(esito, 'Proposta inserita: rileggila, poi premi Salva.');
+    } catch (err) { avvisa(esito, (err as Error).message, 'errore'); }
+    finally { b.disabled = false; b.textContent = '✨ Proponi'; }
+  }));
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const daSalvare = cambiati();
+    if (!daSalvare.length) { avvisa(esito, 'Nessuna modifica da salvare.'); return; }
+    avvisa(esito, 'Salvataggio…');
+    const r = await fetch('/api/admin/testi', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ valori: Object.fromEntries(daSalvare.map((c) => [c.dataset.chiave!, valore(c).value])) }),
+    });
+    if (!r.ok) { avvisa(esito, 'Non è stato possibile salvare. Riprova.', 'errore'); return; }
+    daSalvare.forEach((c) => {
+      iniziali.set(c.dataset.chiave!, valore(c).value);
+      c.querySelector<HTMLButtonElement>('[data-ripristina]')!.hidden = valore(c).value.trim() === c.dataset.predefinito;
+    });
+    segna();
+    avvisa(esito, `Salvato! ${daSalvare.length === 1 ? 'Il testo è già' : 'I testi sono già'} sul sito.`, 'ok');
+  });
+
+  // Foto: ridimensionata nel browser (1200px, senza dati EXIF) e caricata
+  const ritratto = document.querySelector<HTMLImageElement>('#ritratto')!;
+  const esitoFoto = document.querySelector<HTMLParagraphElement>('#esito-foto')!;
+  const predefinita = document.querySelector<HTMLButtonElement>('#foto-predefinita')!;
+  const input = document.querySelector<HTMLInputElement>('#nuova-foto')!;
+  input.addEventListener('change', async () => {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    avvisa(esitoFoto, 'Preparo la foto…');
+    try {
+      const v = await ridimensiona(file);
+      // usiamo la versione da 1200px: basta e avanza per un ritratto
+      const scala = Math.min(1, 1200 / Math.max(v.larghezza, v.altezza));
+      const dati = new FormData();
+      dati.set('immagine', v.s1200);
+      dati.set('larghezza', String(Math.round(v.larghezza * scala)));
+      dati.set('altezza', String(Math.round(v.altezza * scala)));
+      avvisa(esitoFoto, 'Carico…');
+      const r = await fetch('/api/admin/ritratto', { method: 'POST', body: dati });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.errore ?? 'Caricamento non riuscito.');
+      ritratto.src = d.url;
+      predefinita.hidden = false;
+      avvisa(esitoFoto, 'Fatto! La nuova foto è già sul sito.', 'ok');
+    } catch (err) { avvisa(esitoFoto, (err as Error).message, 'errore'); }
+  });
+  predefinita.addEventListener('click', async () => {
+    const r = await fetch('/api/admin/ritratto', { method: 'DELETE' });
+    if (r.ok) { ritratto.src = '/immagini/maria-carla.webp'; predefinita.hidden = true; avvisa(esitoFoto, 'Rimessa la foto di prima.', 'ok'); }
+    else avvisa(esitoFoto, 'Non è stato possibile. Riprova.', 'errore');
+  });
+</script>

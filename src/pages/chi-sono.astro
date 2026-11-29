@@ -1,10 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
 import { sito } from '../config';
+import { leggiTesti } from '../lib/testi';
 
-// Testi ripresi dalla pagina "Chi sono" del vecchio sito (parole di Maria Carla, con piccole correzioni):
-// da farle rileggere.
-const materiali = ['Stucco', 'Malta', 'Pennelli', 'Carta', 'Colori'];
+export const prerender = false; // i testi e la foto si cambiano dalla Gestione (tabella testi)
+
+const { t, elenco, ritratto } = await leggiTesti(Astro.locals.runtime.env.DB);
+const paragrafi = (s: string) => s.split(/\n+/).filter(Boolean);
 
 const persona = {
   '@context': 'https://schema.org',
@@ -14,7 +16,7 @@ const persona = {
   url: new URL('/chi-sono', Astro.site).href,
 };
 ---
-<Base titolo="Chi sono" descrizione={`${sito.autrice}: infermiera professionale con la passione per il decoupage, il laboratorio in mansarda e i materiali con cui lavoro.`} attiva="chi-sono" immagineOg={new URL('/immagini/maria-carla.webp', Astro.site).href}>
+<Base titolo="Chi sono" descrizione={`${sito.autrice}: infermiera professionale con la passione per il decoupage, il laboratorio in mansarda e i materiali con cui lavoro.`} attiva="chi-sono" immagineOg={new URL(ritratto.url, Astro.site).href}>
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(persona)} />
 
   <section class="section">
@@ -22,28 +24,30 @@ const persona = {
       <div>
         <span class="eyebrow">Chi sono</span>
         <h1>{sito.autrice}</h1>
-        <p class="lead">Benvenuta, o benvenuto. Sono Maria Carla Vallino, un'infermiera professionale che a un certo punto è stata folgorata da questo creativo e stimolante hobby.</p>
+        {paragrafi(t('chisono.apertura')).map((p) => <p class="lead">{p}</p>)}
       </div>
-      <img class="ritratto" src="/immagini/maria-carla.webp" width="451" height="429" alt="Maria Carla Vallino" />
+      <img class="ritratto" src={ritratto.url} width={ritratto.larghezza} height={ritratto.altezza} alt="Maria Carla Vallino" />
     </div>
   </section>
 
   <section class="section section--white">
     <div class="wrap blocchi">
       <article>
-        <h2>Il mio laboratorio in mansarda</h2>
-        <p>Da allora la mansarda di casa, all'inizio condivisa con mio marito, è diventata il mio laboratorio: qui sperimento nuove idee e do libero sfogo alla creatività.</p>
+        <h2>{t('chisono.lab.titolo')}</h2>
+        {paragrafi(t('chisono.lab.testo')).map((p) => <p>{p}</p>)}
       </article>
       <article>
-        <h2>Immaginare, creare, condividere</h2>
-        <p>È quello che c'è dietro questo sito. Qui trovi i miei lavori: spero che ti piacciano. Se vuoi condividere pareri e idee, scrivimi.</p>
+        <h2>{t('chisono.pensiero.titolo')}</h2>
+        {paragrafi(t('chisono.pensiero.testo')).map((p) => <p>{p}</p>)}
       </article>
       <article>
-        <h2>Con cosa lavoro</h2>
-        <p>Tra stucco, malta, pennelli, carta e colori, anche i gatti hanno rischiato di essere decoupageati 🙂</p>
-        <ul class="materiali">
-          {materiali.map((m) => <li>{m}</li>)}
-        </ul>
+        <h2>{t('chisono.materiali.titolo')}</h2>
+        {paragrafi(t('chisono.materiali.testo')).map((p) => <p>{p}</p>)}
+        {elenco('chisono.materiali.elenco').length > 0 && (
+          <ul class="materiali">
+            {elenco('chisono.materiali.elenco').map((m) => <li>{m}</li>)}
+          </ul>
+        )}
       </article>
     </div>
   </section>
@@ -51,8 +55,8 @@ const persona = {
   <section class="section">
     <div class="wrap">
       <div class="invito">
-        <h2>Ti va di dare un'occhiata?</h2>
-        <p class="lead">Sfoglia i miei lavori per categoria e, se qualcosa ti incuriosisce, scrivimi.</p>
+        <h2>{t('chisono.invito.titolo')}</h2>
+        {paragrafi(t('chisono.invito.testo')).map((p) => <p class="lead">{p}</p>)}
         <div class="btn-row">
           <a class="btn btn--primary" href="/#lavori">Guarda i miei lavori</a>
           <a class="btn btn--secondary" href="/#contatti">Scrivimi</a>
