@@ -60,6 +60,7 @@ const datiStrutturati = {
                 data-src={f.varianti.s2400}
                 data-alt={altFoto(f)}
                 data-titolo={f.titolo ?? ''}
+                data-descrizione={f.descrizione ?? ''}
                 data-pagina={urlFoto(f)}
                 aria-label={`Ingrandisci: ${altFoto(f)}`}
               >
@@ -140,7 +141,9 @@ const datiStrutturati = {
   .lightbox__conta { font-size: 16px; color: #E9E3D9; padding-left: 8px; }
   .lightbox__corpo { margin: 0; display: grid; grid-template-rows: 1fr auto; place-items: center; padding: 0 16px 20px; min-height: 0; touch-action: pan-y; }
   .lightbox__corpo img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; min-height: 0; }
-  .lightbox__corpo figcaption { padding-top: 12px; font-size: 17px; color: #F7F4EF; text-align: center; min-height: 1.6em; }
+  .lightbox__corpo figcaption { padding-top: 12px; font-size: 17px; color: #F7F4EF; text-align: center; min-height: 1.6em; max-width: 46em; display: grid; gap: 4px; }
+  .lightbox__corpo figcaption strong { font-weight: 600; }
+  .lightbox__corpo figcaption span { font-size: 15px; color: #D9D1C8; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .lb-btn {
     display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
     border: 0; background: rgb(255 255 255 / .12); color: #fff; cursor: pointer;
@@ -178,7 +181,9 @@ const datiStrutturati = {
     const v = voci[corrente].dataset;
     img.src = v.src!;
     img.alt = v.alt!;
-    didascalia.textContent = v.titolo ?? '';
+    didascalia.replaceChildren();
+    if (v.titolo) didascalia.append(Object.assign(document.createElement('strong'), { textContent: v.titolo }));
+    if (v.descrizione) didascalia.append(Object.assign(document.createElement('span'), { textContent: v.descrizione }));
     conta.textContent = `${corrente + 1} di ${voci.length}`;
     scheda.href = v.pagina!;
   }
