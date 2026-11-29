@@ -105,12 +105,11 @@ const [categorie, primoPiano, recenti, collage] = await Promise.all([
   <!-- Qualcosa su di me -->
   <section class="section section--warm" aria-labelledby="t-me">
     <div class="wrap due-col">
-      <div class="ritratto" role="img" aria-label="Foto di Maria Carla (segnaposto)"></div>
+      <img class="ritratto" src="/immagini/maria-carla.webp" width="451" height="429" alt="Maria Carla Vallino" loading="lazy" />
       <div>
         <span class="eyebrow">Qualcosa su di me</span>
         <h2 id="t-me">Benvenuta, o benvenuto, sul mio sito.</h2>
-        <p>Mi chiamo Maria Carla e da anni dedico il mio tempo libero al decoupage. Ogni lavoro nasce da un'idea, da un oggetto recuperato o da una carta che mi ha colpito.</p>
-        <p>Qui raccolgo le mie creazioni, divise per categoria: spero che vi piacciano e che vi diano qualche idea.</p>
+        <p>Sono Maria Carla e se vuoi conoscere qualcosa in più su di me e su come è nata la mia passione, questa pagina è per te…</p>
         <a class="btn btn--primary" href="/chi-sono">Continua a leggere</a>
       </div>
     </div>
@@ -170,10 +169,7 @@ const [categorie, primoPiano, recenti, collage] = await Promise.all([
   .due-col--top { align-items: start; }
   @media (min-width: 900px) { .due-col { grid-template-columns: 1fr 1fr; gap: 64px; } }
 
-  .ritratto {
-    aspect-ratio: 4 / 5; max-width: 440px; width: 100%; border-radius: var(--r-box);
-    background: linear-gradient(160deg, #D6A57E, #A7867A);
-  }
+  .ritratto { max-width: 440px; width: 100%; height: auto; border-radius: var(--r-box); }
 
   .contatti { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 6px; }
   .contatti li { display: flex; align-items: center; gap: 14px; color: var(--accent-dark); }
