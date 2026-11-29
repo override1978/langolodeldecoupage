@@ -25,7 +25,9 @@
   // Modulo contatti: invio email con Email Routing e limite di 3 messaggi al minuto per IP.
   "send_email": [{ "name": "EMAIL" }],
   "ratelimits": [
-    { "name": "LIMITE_CONTATTI", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } }
+    { "name": "LIMITE_CONTATTI", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } },
+    // cuore "mi piace": al massimo 30 clic al minuto per IP
+    { "name": "LIMITE_MI_PIACE", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }
   ],
 
   // Database: categorie e foto (Europa occidentale).

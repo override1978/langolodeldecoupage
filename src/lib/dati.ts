@@ -15,7 +15,7 @@ interface RigaFoto {
   id: string; categoria_id: string | null; categoria_slug: string | null; categoria_nome: string | null;
   slug: string; titolo: string | null; descrizione: string | null; disponibilita: Disponibilita | null;
   chiave_400: string; chiave_1200: string; chiave_2400: string;
-  larghezza: number; altezza: number; in_evidenza: number; ordine: number; pubblicata_il: string;
+  larghezza: number; altezza: number; in_evidenza: number; mi_piace: number; ordine: number; pubblicata_il: string;
 }
 
 const SELECT_FOTO = `
@@ -39,6 +39,7 @@ function inFoto(r: RigaFoto): Foto {
     larghezza: r.larghezza,
     altezza: r.altezza,
     inEvidenza: r.in_evidenza === 1,
+    miPiace: r.mi_piace ?? 0,
     ordine: r.ordine,
     pubblicataIl: r.pubblicata_il,
   };

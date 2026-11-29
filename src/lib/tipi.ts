@@ -33,6 +33,7 @@ export interface Foto {
   larghezza: number;
   altezza: number;
   inEvidenza: boolean;       // candidata al collage della Home
+  miPiace: number;           // cuori ricevuti
   ordine: number;
   pubblicataIl: string;      // ISO 8601
 }

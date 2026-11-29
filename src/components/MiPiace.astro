@@ -1,0 +1,50 @@
+---
+// Cuore "mi piace" su un lavoro. Il numero compare solo da 3 in su (0 o 1 fanno un brutto effetto).
+// Il dispositivo ricorda i cuori già messi (localStorage), il Worker conta un voto per persona.
+interface Props { id: string; conteggio: number; titolo: string; grande?: boolean; }
+const { id, conteggio, titolo, grande = false } = Astro.props;
+---
+<button type="button" class:list={['cuore', { 'cuore--grande': grande }]} data-cuore={id} data-conteggio={conteggio} aria-pressed="false" aria-label={`Mi piace: ${titolo}`}>
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.8 3.7 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.3 0 5.4 3.3 4.2 6.6-1.7 4.8-9.2 9.4-9.2 9.4z" /></svg>
+  <span class="cuore__n">{conteggio >= 3 ? conteggio : ''}</span>
+  {grande && <span class="cuore__testo">Mi piace</span>}
+</button>
+
+<style>
+  .cuore { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); min-width: var(--tap); justify-content: center; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: none; color: var(--ink-3); font: 600 15px var(--font-sans); cursor: pointer; transition: color .15s, background-color .15s; }
+  .cuore:hover { color: var(--accent); background: var(--accent-soft); }
+  .cuore svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; transition: transform .2s; }
+  .cuore[aria-pressed='true'] { color: var(--accent); }
+  .cuore[aria-pressed='true'] svg { fill: currentColor; }
+  .cuore.batte svg { transform: scale(1.25); }
+  .cuore__n:empty { display: none; }
+  .cuore--grande { padding: 0 20px; background: var(--chip); color: var(--ink); font-size: var(--fs-label); min-height: var(--btn-h); }
+  .cuore--grande[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-dark); }
+  .cuore--grande[aria-pressed='true'] svg { color: var(--accent); }
+  @media (prefers-reduced-motion: reduce) { .cuore svg { transition: none; } .cuore.batte svg { transform: none; } }
+</style>
+
+<script>
+  const CHIAVE = 'mi-piace';
+  const leggi = (): Set<string> => { try { return new Set(JSON.parse(localStorage.getItem(CHIAVE) ?? '[]')); } catch { return new Set(); } };
+  const salva = (s: Set<string>) => { try { localStorage.setItem(CHIAVE, JSON.stringify([...s].slice(-500))); } catch { /* niente */ } };
+  const mostra = (b: HTMLButtonElement, n: number) => { b.dataset.conteggio = String(n); b.querySelector('.cuore__n')!.textContent = n >= 3 ? String(n) : ''; };
+
+  const messi = leggi();
+  document.querySelectorAll<HTMLButtonElement>('[data-cuore]').forEach((b) => {
+    if (messi.has(b.dataset.cuore!)) b.setAttribute('aria-pressed', 'true');
+    b.addEventListener('click', async () => {
+      const id = b.dataset.cuore!;
+      const metti = b.getAttribute('aria-pressed') !== 'true';
+      const prima = Number(b.dataset.conteggio);
+      // subito a schermo, poi il conteggio vero dal server
+      document.querySelectorAll<HTMLButtonElement>(`[data-cuore="${CSS.escape(id)}"]`).forEach((x) => { x.setAttribute('aria-pressed', String(metti)); mostra(x, Math.max(0, prima + (metti ? 1 : -1))); });
+      if (metti) { b.classList.add('batte'); setTimeout(() => b.classList.remove('batte'), 250); }
+      const s = leggi(); metti ? s.add(id) : s.delete(id); salva(s);
+      try {
+        const r = await fetch('/api/mi-piace', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fotoId: id, metti }) });
+        if (r.ok) { const { conteggio } = await r.json(); document.querySelectorAll<HTMLButtonElement>(`[data-cuore="${CSS.escape(id)}"]`).forEach((x) => mostra(x, conteggio)); }
+      } catch { /* resta il cuore a schermo: al prossimo giro si riprova */ }
+    });
+  });
+</script>

@@ -139,6 +139,7 @@ export interface FotoGestione {
   disponibilita: 'disponibile' | 'su-richiesta' | null;
   inEvidenza: boolean;
   copertina: boolean; // è la copertina scelta per la sua categoria
+  miPiace: number;
   miniatura: string;
   media: string;
   larghezza: number;
@@ -149,12 +150,12 @@ export interface FotoGestione {
 interface RigaFotoGestione {
   id: string; categoria_id: string | null; categoria_slug: string | null; categoria_nome: string | null;
   slug: string; titolo: string | null; descrizione: string | null; disponibilita: FotoGestione['disponibilita'];
-  in_evidenza: number; copertina: number; chiave_400: string; chiave_1200: string; larghezza: number; altezza: number;
+  in_evidenza: number; copertina: number; mi_piace: number; chiave_400: string; chiave_1200: string; larghezza: number; altezza: number;
 }
 
 const SELECT_FOTO_GESTIONE = `
   SELECT f.id, f.categoria_id, c.slug AS categoria_slug, c.nome AS categoria_nome, f.slug, f.titolo, f.descrizione,
-    f.disponibilita, f.in_evidenza, (c.copertina_foto_id = f.id) AS copertina, f.chiave_400, f.chiave_1200, f.larghezza, f.altezza
+    f.disponibilita, f.in_evidenza, (c.copertina_foto_id = f.id) AS copertina, f.mi_piace, f.chiave_400, f.chiave_1200, f.larghezza, f.altezza
   FROM foto f LEFT JOIN categorie c ON c.id = f.categoria_id`;
 
 function inFotoGestione(r: RigaFotoGestione): FotoGestione {
@@ -169,6 +170,7 @@ function inFotoGestione(r: RigaFotoGestione): FotoGestione {
     disponibilita: r.disponibilita,
     inEvidenza: r.in_evidenza === 1,
     copertina: r.copertina === 1,
+    miPiace: r.mi_piace ?? 0,
     miniatura: urlImmagine(r.chiave_400),
     media: urlImmagine(r.chiave_1200),
     larghezza: r.larghezza,

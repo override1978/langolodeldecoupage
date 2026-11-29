@@ -2,6 +2,7 @@
 import Base from '../../../layouts/Base.astro';
 import Icona from '../../../components/Icona.astro';
 import Condividi from '../../../components/Condividi.astro';
+import MiPiace from '../../../components/MiPiace.astro';
 import { sito } from '../../../config';
 import { creaDati, altFoto, titoloFoto, urlFoto, etichettaDisponibilita } from '../../../lib/dati';
 import type { Foto } from '../../../lib/tipi';
@@ -57,6 +58,7 @@ const descrizione = f.descrizione
           </p>
           <div class="btn-row">
             <a class="btn btn--primary" href={`/?oggetto=${encodeURIComponent(oggetto)}#contatti`}>Chiedimi informazioni</a>
+            <MiPiace id={f.id} conteggio={f.miPiace} titolo={titolo} grande />
             <Condividi url={urlAssoluto} titolo={titolo} />
           </div>
 

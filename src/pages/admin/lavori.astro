@@ -50,6 +50,7 @@ const senzaTitolo = foto.filter((f) => !f.titolo).length;
                     {f.disponibilita === 'disponibile' && <span class="badge badge--pieno">Disponibile</span>}
                     {f.disponibilita === 'su-richiesta' && <span class="badge">Su richiesta</span>}
                     {f.inEvidenza && <span class="badge">In evidenza</span>}
+                    {f.miPiace > 0 && <span class="l-cuori" title="Mi piace ricevuti">♥ {f.miPiace}</span>}
                   </span>
                 </a>
               </li>
@@ -85,4 +86,5 @@ const senzaTitolo = foto.filter((f) => !f.titolo).length;
   .l-foto__segni { display: flex; flex-wrap: wrap; gap: 6px; padding-inline: 4px; }
   .l-foto__segni .badge { font-size: 12px; padding: 1px 8px; }
   .l-foto__segni:empty { display: none; }
+  .l-cuori { font-size: 13px; font-weight: 600; color: var(--accent); }
 </style>

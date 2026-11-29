@@ -14,6 +14,7 @@ interface Env {
   EMAIL_DESTINAZIONE?: string;                               // secret: casella di Maria Carla
   ANTHROPIC_API_KEY?: string;                                // secret: proposte di titolo e descrizione
   LIMITE_CONTATTI?: import('@cloudflare/workers-types').RateLimit;
+  LIMITE_MI_PIACE?: import('@cloudflare/workers-types').RateLimit;
 }
 
 type Runtime = import('@astrojs/cloudflare').Runtime<Env>;

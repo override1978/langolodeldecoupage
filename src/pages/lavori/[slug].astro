@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Icona from '../../components/Icona.astro';
+import MiPiace from '../../components/MiPiace.astro';
 import { sito } from '../../config';
 import { creaDati, altFoto, urlFoto, etichettaDisponibilita } from '../../lib/dati';
 
@@ -71,14 +72,13 @@ const datiStrutturati = {
                   decoding="async"
                 />
               </button>
-              {(f.titolo || f.disponibilita) && (
-                <figcaption>
-                  {f.titolo && <a href={urlFoto(f)}>{f.titolo}</a>}
-                  {f.disponibilita && (
-                    <span class={`badge ${f.disponibilita === 'disponibile' ? 'badge--pieno' : ''}`}>{etichettaDisponibilita[f.disponibilita]}</span>
-                  )}
-                </figcaption>
-              )}
+              <figcaption>
+                {f.titolo && <a href={urlFoto(f)}>{f.titolo}</a>}
+                {f.disponibilita && (
+                  <span class={`badge ${f.disponibilita === 'disponibile' ? 'badge--pieno' : ''}`}>{etichettaDisponibilita[f.disponibilita]}</span>
+                )}
+                <span class="galleria__cuore"><MiPiace id={f.id} conteggio={f.miPiace} titolo={altFoto(f)} /></span>
+              </figcaption>
             </figure>
           </li>
         ))}
@@ -122,7 +122,8 @@ const datiStrutturati = {
   .galleria__apri { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: var(--r-card); overflow: hidden; }
   .galleria__apri img { width: 100%; transition: transform .35s; }
   .galleria__apri:hover img { transform: scale(1.02); }
-  .galleria figcaption { margin-top: 8px; font-size: 16px; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .galleria__cuore { margin-left: auto; margin-right: -10px; }
+  .galleria figcaption { margin-top: 4px; font-size: 16px; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
   .galleria figcaption a { color: var(--ink-2); text-decoration: none; }
   .galleria figcaption a:hover { color: var(--accent-dark); text-decoration: underline; }
   .lightbox__barra { gap: 12px; }
