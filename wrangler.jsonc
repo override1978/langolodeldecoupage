@@ -15,8 +15,8 @@
   // Cloudflare Access per la gestione (/admin, /api/admin). Finché sono vuote nessuno entra.
   // Si trovano in Zero Trust → Access → Applicazioni → (l'app della gestione).
   "vars": {
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": ""
+    "ACCESS_TEAM_DOMAIN": "https://super-salad-1f83.cloudflareaccess.com",
+    "ACCESS_AUD": "cd62a3d2ce68032b3b9bc178d44edc97ee64e5c68ab3e3e126d948ec19a8c9ac"
   },
 
   // Database: categorie e foto (Europa occidentale).
