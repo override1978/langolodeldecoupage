@@ -2,9 +2,8 @@
 // I campi a null non vengono mostrati finché non si compilano.
 
 export const sito = {
-  // true finché il sito ha testi provvisori e foto segnaposto: chiede a Google di non indicizzarlo.
-  // Mettere a false al lancio.
-  preLancio: true,
+  // true = chiede a Google di non indicizzare il sito (meta noindex). Lanciato il 29/11/2026: false.
+  preLancio: false,
   nome: "L'Angolo del decoupage",
   autrice: 'Maria Carla Vallino',
   luogo: 'Saluggia (VC)',
