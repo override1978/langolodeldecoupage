@@ -1,0 +1,108 @@
+---
+// Gestione: "Le tue categorie". Ordine in Home, visibilità, primo piano; tocca per modificare.
+import Gestione from '../../layouts/Gestione.astro';
+import { categorieGestione } from '../../lib/gestione';
+import { oggi } from '../../lib/dati';
+
+export const prerender = false;
+
+const categorie = await categorieGestione(Astro.locals.runtime.env.DB);
+const giorno = oggi();
+const esito = Astro.url.searchParams.get('esito');
+const dataBreve = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
+---
+<Gestione titolo="Le tue categorie" attiva="categorie">
+  <div class="wrap c-pagina">
+    <h1>Le tue categorie</h1>
+    <p class="lead">Con le frecce scegli l'ordine in cui compaiono nella Home. Tocca una categoria per cambiarne nome, descrizione o metterla in primo piano.</p>
+
+    {esito === 'eliminata' && <p class="c-esito" role="status">Categoria eliminata.</p>}
+    <p id="esito" class="c-esito" role="status" aria-live="polite" hidden></p>
+
+    <ol class="c-elenco" id="elenco">
+      {categorie.map((c, i) => (
+        <li data-id={c.id}>
+          {c.copertina ? <img src={c.copertina} alt="" width="64" height="64" loading="lazy" /> : <span class="c-vuota" aria-hidden="true" />}
+          <a class="c-nome" href={`/admin/categoria/${c.id}`}>
+            <strong>{c.nome}</strong>
+            <span class="muted">
+              {c.numeroFoto} {c.numeroFoto === 1 ? 'lavoro' : 'lavori'}
+              {!c.visibile && ' · nascosta'}
+            </span>
+            {c.primoPianoFino && c.primoPianoFino >= giorno && <span class="badge badge--pieno">In primo piano fino al {dataBreve(c.primoPianoFino)}</span>}
+          </a>
+          <span class="c-frecce">
+            <button type="button" class="c-freccia" data-direzione="su" disabled={i === 0} aria-label={`Sposta ${c.nome} più in alto`}>↑</button>
+            <button type="button" class="c-freccia" data-direzione="giu" disabled={i === categorie.length - 1} aria-label={`Sposta ${c.nome} più in basso`}>↓</button>
+          </span>
+        </li>
+      ))}
+    </ol>
+
+    <form class="c-nuova" id="nuova">
+      <label for="nome-nuova">Nuova categoria</label>
+      <div class="c-nuova__riga">
+        <input id="nome-nuova" type="text" maxlength="60" autocomplete="off" placeholder="Es. Scatole" />
+        <button type="submit" class="btn btn--primary">Crea</button>
+      </div>
+    </form>
+  </div>
+</Gestione>
+
+<style>
+  .c-pagina { padding-block: 32px; }
+  h1 { font-size: clamp(34px, 6vw, 48px); }
+  .c-esito { background: var(--accent-soft); color: var(--accent-dark); padding: 12px 16px; border-radius: var(--r-field); font-weight: 500; }
+  .c-esito.errore { background: #FBEDEC; color: #8C1D18; }
+  .c-elenco { list-style: none; margin: 20px 0; padding: 0; display: grid; gap: 10px; }
+  .c-elenco li { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 14px; padding: 10px 12px; background: var(--surface); border-radius: var(--r-card); }
+  .c-elenco img, .c-vuota { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--surface-warm); display: block; }
+  .c-nome { display: grid; gap: 2px; justify-items: start; color: var(--ink); text-decoration: none; min-height: var(--tap); align-content: center; }
+  .c-nome strong { font-size: 18px; }
+  .c-nome:hover strong { text-decoration: underline; }
+  .c-nome .muted { font-size: 15px; }
+  .c-nome .badge { font-size: 13px; margin-top: 4px; }
+  .c-frecce { display: flex; gap: 6px; }
+  .c-freccia { width: var(--tap); height: var(--tap); border: 0; border-radius: 50%; background: var(--chip); font-size: 20px; cursor: pointer; }
+  .c-freccia:hover:not(:disabled) { background: var(--border); }
+  .c-freccia:disabled { opacity: .3; cursor: default; }
+  .c-nuova { background: var(--surface); border-radius: var(--r-card); padding: 16px; display: grid; gap: 8px; }
+  .c-nuova label { font-weight: 600; }
+  .c-nuova__riga { display: flex; flex-wrap: wrap; gap: 10px; }
+  .c-nuova input { flex: 1 1 200px; min-height: var(--btn-h); padding: 0 16px; border: 1.5px solid var(--border-input); border-radius: var(--r-field); font: 400 18px var(--font-sans); }
+</style>
+
+<script>
+  const esito = document.querySelector<HTMLParagraphElement>('#esito')!;
+  const mostra = (testo: string, errore = false) => { esito.textContent = testo; esito.className = `c-esito${errore ? ' errore' : ''}`; esito.hidden = false; };
+
+  document.querySelectorAll<HTMLButtonElement>('.c-freccia').forEach((b) => b.addEventListener('click', async () => {
+    const li = b.closest('li')!;
+    document.querySelectorAll<HTMLButtonElement>('.c-freccia').forEach((x) => (x.disabled = true));
+    const r = await fetch(`/api/admin/categorie/${li.dataset.id}/sposta`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ direzione: b.dataset.direzione }),
+    });
+    if (r.ok) { sessionStorage.setItem('categorie-focus', `${li.dataset.id}:${b.dataset.direzione}`); location.reload(); }
+    else mostra('Non è stato possibile cambiare l\'ordine. Riprova.', true);
+  }));
+
+  // dopo il ricaricamento, il focus torna sulla stessa freccia della categoria spostata
+  try {
+    const f = sessionStorage.getItem('categorie-focus');
+    if (f) {
+      sessionStorage.removeItem('categorie-focus');
+      const [id, dir] = f.split(':');
+      const b = document.querySelector<HTMLButtonElement>(`li[data-id="${CSS.escape(id)}"] .c-freccia[data-direzione="${dir}"]`);
+      (b && !b.disabled ? b : document.querySelector<HTMLElement>(`li[data-id="${CSS.escape(id)}"] .c-nome`))?.focus();
+    }
+  } catch { /* niente */ }
+
+  document.querySelector<HTMLFormElement>('#nuova')!.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nome = document.querySelector<HTMLInputElement>('#nome-nuova')!.value;
+    const r = await fetch('/api/admin/categorie', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) location.href = `/admin/categoria/${d.categoria.id}`;
+    else mostra(d.errore ?? 'Non è stato possibile creare la categoria.', true);
+  });
+</script>

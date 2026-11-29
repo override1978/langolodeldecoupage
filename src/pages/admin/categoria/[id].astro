@@ -1,0 +1,175 @@
+---
+// Gestione: modifica di una categoria (nome, descrizione, visibilità, primo piano).
+import Gestione from '../../../layouts/Gestione.astro';
+import { categoriaDettaglio } from '../../../lib/gestione';
+import { oggi } from '../../../lib/dati';
+
+export const prerender = false;
+
+const c = await categoriaDettaglio(Astro.locals.runtime.env.DB, Astro.params.id!);
+if (!c) return Astro.redirect('/admin/categorie', 302);
+const ai = !!Astro.locals.runtime.env.ANTHROPIC_API_KEY;
+const giorno = oggi();
+const inPrimoPiano = !!c.primoPianoFino && c.primoPianoFino >= giorno;
+---
+<Gestione titolo={`Categoria: ${c.nome}`} attiva="categorie">
+  <div class="wrap k-pagina">
+    <a class="k-torna" href="/admin/categorie">← Le tue categorie</a>
+
+    <form id="categoria" class="k-form" data-id={c.id} novalidate>
+      <div class="k-testa">
+        {c.copertina ? <img src={c.copertina} alt="" width="96" height="96" /> : <span class="k-vuota" aria-hidden="true" />}
+        <div>
+          <h1>{c.nome}</h1>
+          <p class="muted">
+            {c.numeroFoto} {c.numeroFoto === 1 ? 'lavoro' : 'lavori'} ·
+            <a href={`/admin/lavori?categoria=${c.slug}`}>Vedi i lavori</a> ·
+            <a href={`/lavori/${c.slug}`} target="_blank" rel="noopener">Pagina sul sito<span class="sr-only"> (si apre in una nuova scheda)</span></a>
+          </p>
+        </div>
+      </div>
+
+      <div class="k-campo">
+        <label for="nome">Nome</label>
+        <input id="nome" name="nome" type="text" maxlength="60" value={c.nome} required />
+        <p class="k-aiuto">L'indirizzo della pagina resta <code>/lavori/{c.slug}</code> anche se cambi il nome, così i link già condivisi continuano a funzionare.</p>
+      </div>
+
+      <div class="k-campo">
+        <div class="k-etichetta">
+          <label for="descrizione">Descrizione <span class="facoltativo">(una riga)</span></label>
+          {ai && <button type="button" class="k-ai" data-proponi="descrizione" data-campo="descrizione">✨ Proponi</button>}
+        </div>
+        <input id="descrizione" name="descrizione" type="text" maxlength="200" value={c.descrizione ?? ''} placeholder="Es. Vasi in vetro e ceramica con fiori e motivi etnici." />
+      </div>
+
+      <label class="k-spunta"><input type="checkbox" name="visibile" checked={c.visibile} /> <span><strong>Visibile</strong> sul sito</span></label>
+
+      <fieldset class="k-primo">
+        <legend>In primo piano nella Home</legend>
+        <p class="k-aiuto">Fino alla data scelta la categoria compare per prima, con una fascia e il tuo messaggio. Il giorno dopo torna normale da sola. Può essere in primo piano una sola categoria alla volta.</p>
+        <label class="k-spunta"><input type="checkbox" id="attiva-primo" checked={inPrimoPiano} /> <span>Metti in primo piano</span></label>
+        <div id="campi-primo" class="k-primo__campi" hidden={!inPrimoPiano}>
+          <div class="k-campo">
+            <label for="fino">Fino al (compreso)</label>
+            <input id="fino" name="primoPianoFino" type="date" min={giorno} value={inPrimoPiano ? c.primoPianoFino : ''} />
+          </div>
+          <div class="k-campo">
+            <div class="k-etichetta">
+              <label for="messaggio">Messaggio della fascia <span class="facoltativo">(facoltativo)</span></label>
+              {ai && <button type="button" class="k-ai" data-proponi="primo-piano" data-campo="messaggio">✨ Proponi</button>}
+            </div>
+            <textarea id="messaggio" name="primoPianoMessaggio" rows="2" maxlength="200" placeholder={`Es. È tempo di ${c.nome}: guarda i lavori, alcuni sono disponibili.`}>{c.primoPianoMessaggio ?? ''}</textarea>
+          </div>
+        </div>
+      </fieldset>
+
+      <p id="esito" class="k-esito" role="status" aria-live="polite"></p>
+      <div><button type="submit" class="btn btn--primary">Salva</button></div>
+
+      <div class="k-elimina">
+        {c.numeroFoto === 0
+          ? <button type="button" class="k-elimina__btn" id="elimina">Elimina questa categoria</button>
+          : <p class="k-aiuto">Per eliminare la categoria, prima sposta i suoi lavori in un'altra categoria.</p>}
+      </div>
+    </form>
+  </div>
+</Gestione>
+
+<style>
+  .k-pagina { padding-block: 24px 40px; max-width: 760px; }
+  .k-torna { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; text-decoration: none; margin-bottom: 12px; }
+  .k-form { background: var(--surface); border-radius: var(--r-box); padding: clamp(20px, 4vw, 32px); display: grid; gap: 22px; }
+  .k-testa { display: flex; gap: 16px; align-items: center; }
+  .k-testa img, .k-vuota { width: 96px; height: 96px; border-radius: 14px; object-fit: cover; background: var(--surface-warm); flex: none; }
+  .k-testa h1 { font-size: clamp(28px, 5vw, 38px); margin: 0 0 4px; }
+  .k-testa p { margin: 0; font-size: 15px; }
+  .k-campo { display: grid; gap: 6px; }
+  .k-campo label, .k-etichetta label { font-weight: 600; font-size: 17px; }
+  .k-etichetta { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .facoltativo { font-weight: 400; color: var(--ink-3); }
+  .k-campo input, .k-campo textarea { width: 100%; min-height: var(--tap); padding: 12px 14px; border: 1.5px solid var(--border-input); border-radius: var(--r-field); background: var(--surface); font: 400 18px/1.4 var(--font-sans); color: var(--ink); }
+  .k-aiuto { margin: 0; font-size: 15px; color: var(--ink-3); }
+  .k-aiuto code { font-size: 14px; }
+  .k-ai { border: 0; background: var(--accent-soft); color: var(--accent-dark); border-radius: var(--r-pill); min-height: 40px; padding: 0 14px; font: 600 15px var(--font-sans); cursor: pointer; white-space: nowrap; }
+  .k-ai:disabled { opacity: .6; cursor: wait; }
+  .k-spunta { display: flex; align-items: center; gap: 12px; min-height: var(--tap); cursor: pointer; }
+  .k-spunta input { width: 24px; height: 24px; accent-color: var(--accent); flex: none; }
+  .k-primo { border: 1.5px solid var(--border); border-radius: var(--r-card); padding: 16px 18px 18px; margin: 0; display: grid; gap: 12px; min-width: 0; }
+  .k-primo legend { font: 600 20px var(--font-serif); padding: 0 6px; }
+  .k-primo__campi { display: grid; gap: 16px; }
+  .k-primo__campi input[type='date'] { max-width: 240px; }
+  .k-esito { margin: 0; font-weight: 500; }
+  .k-esito:empty { display: none; }
+  .k-esito.ok { color: var(--accent-dark); background: var(--accent-soft); padding: 12px 16px; border-radius: var(--r-field); }
+  .k-esito.errore { color: #8C1D18; }
+  .k-elimina { border-top: 1px solid var(--border); padding-top: 12px; }
+  .k-elimina__btn { background: none; border: 0; padding: 0; min-height: var(--tap); color: #8C1D18; font: 600 16px var(--font-sans); text-decoration: underline; cursor: pointer; }
+</style>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('#categoria')!;
+  const id = form.dataset.id!;
+  const esito = document.querySelector<HTMLParagraphElement>('#esito')!;
+  const attiva = document.querySelector<HTMLInputElement>('#attiva-primo')!;
+  const campi = document.querySelector<HTMLDivElement>('#campi-primo')!;
+  const fino = document.querySelector<HTMLInputElement>('#fino')!;
+  let modificato = false;
+  const avvisa = (testo: string, tipo: '' | 'ok' | 'errore' = '') => { esito.textContent = testo; esito.className = `k-esito ${tipo}`; };
+
+  form.addEventListener('input', () => { modificato = true; avvisa(''); });
+  window.addEventListener('beforeunload', (e) => { if (modificato) e.preventDefault(); });
+
+  attiva.addEventListener('change', () => {
+    campi.hidden = !attiva.checked;
+    if (attiva.checked && !fino.value) { // proposta: tra un mese
+      const d = new Date(); d.setMonth(d.getMonth() + 1);
+      fino.value = d.toISOString().slice(0, 10);
+    }
+  });
+
+  // ✨ Proponi: descrizione o messaggio del primo piano
+  form.querySelectorAll<HTMLButtonElement>('[data-proponi]').forEach((b) => b.addEventListener('click', async () => {
+    const campo = form.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${b.dataset.campo}`)!;
+    const testo = b.textContent;
+    b.disabled = true; b.textContent = 'Ci penso…';
+    try {
+      const r = await fetch('/api/admin/proponi-categoria', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ categoriaId: id, tipo: b.dataset.proponi, fino: fino.value }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.errore ?? 'Proposta non riuscita.');
+      campo.value = d.testo; modificato = true;
+      avvisa('Ecco una proposta: correggi se serve, poi premi Salva.');
+    } catch (err) { avvisa((err as Error).message, 'errore'); }
+    finally { b.disabled = false; b.textContent = testo; }
+  }));
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const d = new FormData(form);
+    if (attiva.checked && !fino.value) { avvisa('Scegli fino a quando la categoria resta in primo piano.', 'errore'); fino.focus(); return; }
+    avvisa('Salvataggio…');
+    const r = await fetch(`/api/admin/categorie/${id}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nome: d.get('nome'), descrizione: d.get('descrizione'), visibile: d.get('visibile') === 'on',
+        primoPianoFino: attiva.checked ? fino.value : '', primoPianoMessaggio: d.get('primoPianoMessaggio') ?? '',
+      }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { avvisa(j.errore ?? 'Non è stato possibile salvare. Riprova.', 'errore'); return; }
+    modificato = false;
+    document.querySelector('h1')!.textContent = String(d.get('nome')).trim();
+    avvisa('Salvato! Le modifiche sono già sul sito.', 'ok');
+  });
+
+  document.querySelector<HTMLButtonElement>('#elimina')?.addEventListener('click', async () => {
+    if (!confirm('Eliminare questa categoria vuota?')) return;
+    const r = await fetch(`/api/admin/categorie/${id}`, { method: 'DELETE' });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { modificato = false; location.href = '/admin/categorie?esito=eliminata'; }
+    else avvisa(j.errore ?? 'Non è stato possibile eliminarla.', 'errore');
+  });
+</script>

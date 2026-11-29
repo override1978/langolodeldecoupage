@@ -2,8 +2,11 @@
 import '../styles/global.css';
 import { sito } from '../config';
 
-interface Props { titolo: string; attiva?: 'aggiungi' | 'lavori'; }
+interface Props { titolo: string; attiva?: 'aggiungi' | 'lavori' | 'categorie' | 'messaggi'; }
 const { titolo, attiva } = Astro.props;
+// messaggi del modulo contatti non ancora letti (numero sulla scheda "Messaggi")
+const nonLetti = await Astro.locals.runtime.env.DB.prepare('SELECT COUNT(*) AS n FROM messaggi WHERE letto = 0')
+  .first<{ n: number }>().then((r) => r?.n ?? 0).catch(() => 0);
 const utente = Astro.locals.utente;
 ---
 <!doctype html>
@@ -37,7 +40,11 @@ const utente = Astro.locals.utente;
       </div>
       <nav class="wrap g-schede" aria-label="Sezioni della gestione">
         <a href="/admin" aria-current={attiva === 'aggiungi' ? 'page' : undefined}>Aggiungi</a>
-        <a href="/admin/lavori" aria-current={attiva === 'lavori' ? 'page' : undefined}>I tuoi lavori</a>
+        <a href="/admin/lavori" aria-current={attiva === 'lavori' ? 'page' : undefined}>Lavori</a>
+        <a href="/admin/categorie" aria-current={attiva === 'categorie' ? 'page' : undefined}>Categorie</a>
+        <a href="/admin/messaggi" aria-current={attiva === 'messaggi' ? 'page' : undefined}>
+          Messaggi{nonLetti > 0 && <span class="g-schede__n" aria-label={`${nonLetti} da leggere`}>{nonLetti}</span>}
+        </a>
       </nav>
     </header>
     <div class="wrap" id="installa" hidden>
@@ -93,7 +100,8 @@ const utente = Astro.locals.utente;
   .g-schede { display: flex; gap: 4px; }
   .g-schede a { flex: 0 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 18px; font-weight: 600; color: var(--ink-2); text-decoration: none; border-bottom: 3px solid transparent; }
   .g-schede a[aria-current='page'] { color: var(--accent-dark); border-bottom-color: var(--accent); }
-  @media (max-width: 559px) { .g-schede a { flex: 1 1 0; } }
+  .g-schede__n { margin-left: 6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--accent); color: #fff; font-size: 13px; display: inline-grid; place-items: center; }
+  @media (max-width: 559px) { .g-schede { gap: 0; } .g-schede a { flex: 1 1 auto; padding: 0 8px; font-size: 15px; } }
   .g-vedi { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }
   .g-installa { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 16px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-box); }
   .g-installa img { flex: none; }

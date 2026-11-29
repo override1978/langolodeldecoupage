@@ -53,3 +53,44 @@ export async function proponiTesti(
     descrizione: p.descrizione.trim().slice(0, 1000),
   };
 }
+
+// --- Testi delle categorie (solo testo: nome, titoli e descrizioni dei lavori, testo attuale)
+
+const ISTRUZIONI_CATEGORIA = `Scrivi testi brevi per il portfolio online di Maria Carla, che realizza lavori di decoupage fatti a mano. Il sito è in italiano, il tono è semplice, caldo e personale, mai pubblicitario: niente punti esclamativi, niente superlativi, niente parole come "unico", "esclusivo", "imperdibile".
+
+Ti viene indicato che cosa scrivere:
+- "descrizione": una sola riga (al massimo 110 caratteri) che dice che cosa si trova nella categoria, guardando i lavori elencati. Esempio del tono giusto: "Vasi in vetro e ceramica con fiori, paesaggi e motivi etnici."
+- "primo-piano": il messaggio della fascia in evidenza nella Home (al massimo 140 caratteri), che invita a guardare la categoria in questo periodo. Può parlare in prima persona come Maria Carla. Se nell'elenco ci sono lavori disponibili, puoi dire che alcuni si possono avere.
+
+Descrivi solo ciò che risulta dai titoli e dalle descrizioni dei lavori: non inventare materiali, prezzi o tempi. Se c'è un testo attuale, tienine lo spirito e miglioralo.`;
+
+const TestoCategoria = z.object({ testo: z.string() });
+
+export async function proponiTestoCategoria(
+  apiKey: string,
+  tipo: 'descrizione' | 'primo-piano',
+  c: { nome: string; attuale: string | null; lavori: { titolo: string | null; descrizione: string | null; disponibile: boolean }[]; fino?: string },
+): Promise<string> {
+  client ??= new Anthropic({ apiKey, maxRetries: 1, timeout: 45_000 });
+  const lavori = c.lavori.slice(0, 60).map((l) => `- ${l.titolo ?? 'senza titolo'}${l.disponibile ? ' (disponibile)' : ''}${l.descrizione ? `: ${l.descrizione}` : ''}`).join('\n');
+  const testo = [
+    `Da scrivere: ${tipo}`,
+    `Categoria: ${c.nome}`,
+    c.fino ? `In primo piano fino al: ${c.fino}` : null,
+    `Oggi è il ${new Date().toISOString().slice(0, 10)}.`,
+    `Testo attuale: ${c.attuale || '(nessuno)'}`,
+    `Lavori della categoria:\n${lavori || '(nessuno)'}`,
+  ].filter(Boolean).join('\n\n');
+
+  const r = await client.beta.messages.parse({
+    model: 'claude-opus-5-5',
+    max_tokens: 4096,
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    output_config: { effort: 'low', format: betaZodOutputFormat(TestoCategoria) },
+    system: ISTRUZIONI_CATEGORIA,
+    messages: [{ role: 'user', content: testo }],
+  });
+  if (r.stop_reason === 'refusal' || !r.parsed_output) throw new Error('proposta non riuscita');
+  return r.parsed_output.testo.trim().replace(/^["«“]|["»”]$/g, '').slice(0, tipo === 'descrizione' ? 200 : 200);
+}

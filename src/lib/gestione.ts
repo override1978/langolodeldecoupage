@@ -17,18 +17,19 @@ export interface CategoriaGestione {
   visibile: boolean;
   numeroFoto: number;
   copertina?: string; // URL della miniatura 400px
+  primoPianoFino?: string;
 }
 
 /** Tutte le categorie, anche quelle nascoste, nell'ordine della Home. */
 export async function categorieGestione(db: D1Database): Promise<CategoriaGestione[]> {
   const { results } = await db.prepare(`
-    SELECT c.id, c.slug, c.nome, c.visibile,
+    SELECT c.id, c.slug, c.nome, c.visibile, c.primo_piano_fino,
       (SELECT COUNT(*) FROM foto f WHERE f.categoria_id = c.id) AS numero_foto,
       (SELECT f.chiave_400 FROM foto f
         WHERE f.id = COALESCE(c.copertina_foto_id,
           (SELECT f2.id FROM foto f2 WHERE f2.categoria_id = c.id ORDER BY f2.pubblicata_il DESC LIMIT 1))) AS chiave_copertina
     FROM categorie c ORDER BY c.ordine, c.nome`).all<{
-      id: string; slug: string; nome: string; visibile: number; numero_foto: number; chiave_copertina: string | null;
+      id: string; slug: string; nome: string; visibile: number; primo_piano_fino: string | null; numero_foto: number; chiave_copertina: string | null;
     }>();
   return results.map((r) => ({
     id: r.id,
@@ -37,6 +38,7 @@ export async function categorieGestione(db: D1Database): Promise<CategoriaGestio
     visibile: r.visibile === 1,
     numeroFoto: r.numero_foto,
     copertina: r.chiave_copertina ? urlImmagine(r.chiave_copertina) : undefined,
+    primoPianoFino: r.primo_piano_fino ?? undefined,
   }));
 }
 
@@ -124,6 +126,87 @@ export async function pubblicaFoto(db: D1Database, r2: R2Bucket, f: NuovaFoto) {
   }
 
   return { id, slug, url: `/lavori/${categoria.slug}/${slug}`, categoria: categoria.nome };
+}
+
+// --- Categorie: dettaglio, modifica, ordine, eliminazione
+
+export interface CategoriaDettaglio {
+  id: string;
+  slug: string;
+  nome: string;
+  descrizione: string | null;
+  visibile: boolean;
+  primoPianoFino: string | null;      // AAAA-MM-GG
+  primoPianoMessaggio: string | null;
+  numeroFoto: number;
+  copertina?: string;
+}
+
+export async function categoriaDettaglio(db: D1Database, id: string): Promise<CategoriaDettaglio | null> {
+  const r = await db.prepare(`
+    SELECT c.id, c.slug, c.nome, c.descrizione, c.visibile, c.primo_piano_fino, c.primo_piano_messaggio,
+      (SELECT COUNT(*) FROM foto f WHERE f.categoria_id = c.id) AS numero_foto,
+      (SELECT f.chiave_400 FROM foto f WHERE f.id = COALESCE(c.copertina_foto_id,
+        (SELECT f2.id FROM foto f2 WHERE f2.categoria_id = c.id ORDER BY f2.pubblicata_il DESC LIMIT 1))) AS chiave_copertina
+    FROM categorie c WHERE c.id = ?`).bind(id).first<{
+      id: string; slug: string; nome: string; descrizione: string | null; visibile: number;
+      primo_piano_fino: string | null; primo_piano_messaggio: string | null; numero_foto: number; chiave_copertina: string | null;
+    }>();
+  if (!r) return null;
+  return {
+    id: r.id, slug: r.slug, nome: r.nome, descrizione: r.descrizione, visibile: r.visibile === 1,
+    primoPianoFino: r.primo_piano_fino, primoPianoMessaggio: r.primo_piano_messaggio, numeroFoto: r.numero_foto,
+    copertina: r.chiave_copertina ? urlImmagine(r.chiave_copertina) : undefined,
+  };
+}
+
+export interface ModificheCategoria {
+  nome: string;
+  descrizione: string;
+  visibile: boolean;
+  primoPianoFino: string;      // '' = non in primo piano
+  primoPianoMessaggio: string;
+}
+
+/**
+ * Salva una categoria. L'indirizzo (/lavori/{slug}) resta quello di prima anche se cambia il nome:
+ * così i link già condivisi non si rompono.
+ * Una sola categoria alla volta può essere in primo piano.
+ */
+export async function aggiornaCategoria(db: D1Database, id: string, m: ModificheCategoria): Promise<void> {
+  const nome = m.nome.trim().replace(/\s+/g, ' ').slice(0, 60);
+  if (!nome) throw new ErroreGestione('Il nome non può essere vuoto.');
+  if (await db.prepare('SELECT 1 FROM categorie WHERE lower(nome) = lower(?) AND id <> ?').bind(nome, id).first()) {
+    throw new ErroreGestione(`Esiste già una categoria che si chiama "${nome}".`);
+  }
+  const fino = m.primoPianoFino.trim();
+  if (fino && !/^\d{4}-\d{2}-\d{2}$/.test(fino)) throw new ErroreGestione('Data del primo piano non valida.');
+  const istruzioni = [
+    db.prepare(`UPDATE categorie SET nome = ?, descrizione = ?, visibile = ?, primo_piano_fino = ?, primo_piano_messaggio = ? WHERE id = ?`)
+      .bind(nome, m.descrizione.trim().replace(/\s+/g, ' ').slice(0, 200) || null, m.visibile ? 1 : 0, fino || null,
+        m.primoPianoMessaggio.trim().replace(/\s+/g, ' ').slice(0, 200) || null, id),
+  ];
+  if (fino) istruzioni.push(db.prepare('UPDATE categorie SET primo_piano_fino = NULL WHERE id <> ?').bind(id));
+  const r = await db.batch(istruzioni);
+  if (!r[0].meta.changes) throw new ErroreGestione('Questa categoria non esiste più.');
+}
+
+/** Sposta la categoria di un posto in su o in giù nell'ordine della Home. */
+export async function spostaCategoria(db: D1Database, id: string, direzione: 'su' | 'giu'): Promise<void> {
+  const { results } = await db.prepare('SELECT id FROM categorie ORDER BY ordine, nome').all<{ id: string }>();
+  const ids = results.map((r) => r.id);
+  const i = ids.indexOf(id);
+  const j = direzione === 'su' ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= ids.length) return;
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  await db.batch(ids.map((x, n) => db.prepare('UPDATE categorie SET ordine = ? WHERE id = ?').bind(n + 1, x)));
+}
+
+/** Elimina una categoria vuota (con foto dentro non si può: prima vanno spostate). */
+export async function eliminaCategoria(db: D1Database, id: string): Promise<void> {
+  const r = await db.prepare('SELECT (SELECT COUNT(*) FROM foto WHERE categoria_id = ?) AS n').bind(id).first<{ n: number }>();
+  if (r && r.n > 0) throw new ErroreGestione(`Dentro ci sono ancora ${r.n === 1 ? '1 lavoro' : `${r.n} lavori`}: spostali in un'altra categoria prima di eliminarla.`);
+  await db.prepare('DELETE FROM categorie WHERE id = ?').bind(id).run();
 }
 
 // --- Lavori già pubblicati: elenco, modifica, eliminazione

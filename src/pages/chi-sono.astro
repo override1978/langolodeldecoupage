@@ -14,7 +14,7 @@ const persona = {
   url: new URL('/chi-sono', Astro.site).href,
 };
 ---
-<Base titolo="Chi sono" descrizione={`${sito.autrice}: infermiera professionale con la passione per il decoupage, il laboratorio in mansarda e i materiali con cui lavoro.`} attiva="chi-sono">
+<Base titolo="Chi sono" descrizione={`${sito.autrice}: infermiera professionale con la passione per il decoupage, il laboratorio in mansarda e i materiali con cui lavoro.`} attiva="chi-sono" immagineOg={new URL('/immagini/maria-carla.webp', Astro.site).href}>
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(persona)} />
 
   <section class="section">

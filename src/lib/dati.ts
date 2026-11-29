@@ -129,6 +129,15 @@ export function creaDati(db: D1Database) {
     return results.map(inFoto);
   }
 
+  /** I lavori con più cuori (solo quelli che ne hanno almeno uno). */
+  async function piuAmati(n = 4): Promise<Foto[]> {
+    const { results } = await db
+      .prepare(`${SELECT_FOTO} WHERE c.visibile = 1 AND f.mi_piace > 0 ORDER BY f.mi_piace DESC, f.pubblicata_il DESC LIMIT ?`)
+      .bind(n)
+      .all<RigaFoto>();
+    return results.map(inFoto);
+  }
+
   /** Vecchio indirizzo di una foto (titolo o categoria cambiati): restituisce quello attuale. */
   async function indirizzoAttuale(categoriaSlug: string, slug: string): Promise<string | null> {
     const r = await db.prepare(`
@@ -138,7 +147,13 @@ export function creaDati(db: D1Database) {
     return r ? `/lavori/${r.categoria_slug}/${r.slug}` : null;
   }
 
-  return { categorie, categoria, categoriaInPrimoPiano, fotoCategoria, recenti, inEvidenza, indirizzoAttuale };
+  return { categorie, categoria, categoriaInPrimoPiano, fotoCategoria, recenti, inEvidenza, piuAmati, indirizzoAttuale };
+}
+
+/** Indirizzo assoluto della variante 1200px, per l'anteprima nei link condivisi (Facebook, WhatsApp). I segnaposto SVG non valgono. */
+export function immagineAnteprima(f: Foto | undefined, sito: URL | undefined): string | undefined {
+  if (!f || f.varianti.s1200.endsWith('.svg')) return undefined;
+  return new URL(f.varianti.s1200, sito).href;
 }
 
 /** Indirizzo della pagina di una foto: /lavori/{categoria}/{foto} */

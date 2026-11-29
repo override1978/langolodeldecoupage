@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Icona from '../../components/Icona.astro';
 import MiPiace from '../../components/MiPiace.astro';
 import { sito } from '../../config';
-import { creaDati, altFoto, urlFoto, etichettaDisponibilita } from '../../lib/dati';
+import { creaDati, altFoto, urlFoto, etichettaDisponibilita, immagineAnteprima } from '../../lib/dati';
 
 export const prerender = false; // generata dal Worker a ogni visita, leggendo D1
 
@@ -27,7 +27,7 @@ const datiStrutturati = {
   url: new URL(`/lavori/${categoria.slug}`, Astro.site).href,
 };
 ---
-<Base titolo={titoloSeo} descrizione={categoria.descrizione ?? `${categoria.nome}: lavori di decoupage di ${sito.autrice}.`} attiva="lavori">
+<Base titolo={titoloSeo} descrizione={categoria.descrizione ?? `${categoria.nome}: lavori di decoupage di ${sito.autrice}.`} attiva="lavori" immagineOg={immagineAnteprima(categoria.copertina ?? foto[0], Astro.site)}>
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(datiStrutturati)} />
 
   <section class="section testa-cat">

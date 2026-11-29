@@ -3,19 +3,21 @@ import Base from '../layouts/Base.astro';
 import Icona from '../components/Icona.astro';
 import ModuloContatti from '../components/ModuloContatti.astro';
 import { sito } from '../config';
-import { creaDati, altFoto, urlFoto } from '../lib/dati';
+import { creaDati, altFoto, urlFoto, immagineAnteprima } from '../lib/dati';
 
 export const prerender = false; // generata dal Worker a ogni visita, leggendo D1
 
 const dati = creaDati(Astro.locals.runtime.env.DB);
-const [categorie, primoPiano, recenti, collage] = await Promise.all([
-  dati.categorie(), dati.categoriaInPrimoPiano(), dati.recenti(4), dati.inEvidenza(3),
+const [categorie, primoPiano, recenti, collage, amati] = await Promise.all([
+  dati.categorie(), dati.categoriaInPrimoPiano(), dati.recenti(4), dati.inEvidenza(3), dati.piuAmati(4),
 ]);
+// "I più amati" compare quando almeno due lavori hanno ricevuto cuori
+const mostraAmati = amati.length >= 2;
 ---
 <Base
   descrizione="Lavori di decoupage fatti a mano da Maria Carla Vallino a Saluggia: vasi, quadri, piatti, centrotavola e decorazioni di Natale."
   attiva="home"
-  immagineOg={undefined}
+  immagineOg={immagineAnteprima(collage[0], Astro.site)}
 >
   <!-- Apertura -->
   <section class="section apertura">
@@ -102,6 +104,30 @@ const [categorie, primoPiano, recenti, collage] = await Promise.all([
     </div>
   </section>
 
+  <!-- I più amati (dai cuori dei visitatori) -->
+  {mostraAmati && (
+    <section class="section section--white" aria-labelledby="t-amati">
+      <div class="wrap">
+        <span class="eyebrow">Scelti da voi</span>
+        <h2 id="t-amati">I più amati</h2>
+        <ul class="griglia-recenti">
+          {amati.map((f) => (
+            <li>
+              <a href={urlFoto(f)} class="recente">
+                <img src={f.varianti.s400} alt={altFoto(f)} width={f.larghezza} height={f.altezza} loading="lazy" />
+                <span class="recente__titolo">{f.titolo ?? f.categoriaNome}</span>
+                <span class="recente__cat">
+                  <svg class="cuoricino" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.8 3.7 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.3 0 5.4 3.3 4.2 6.6-1.7 4.8-9.2 9.4-9.2 9.4z" /></svg>
+                  {f.miPiace} · {f.categoriaNome}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
   <!-- Qualcosa su di me -->
   <section class="section section--warm" aria-labelledby="t-me">
     <div class="wrap due-col">
@@ -164,6 +190,7 @@ const [categorie, primoPiano, recenti, collage] = await Promise.all([
   .recente__titolo { font-weight: 600; font-size: 17px; line-height: 1.35; }
   .recente__cat { color: var(--ink-3); font-size: 16px; }
   .recente:hover .recente__titolo { color: var(--accent-dark); }
+  .cuoricino { width: 15px; height: 15px; fill: var(--accent); vertical-align: -2px; margin-right: 2px; }
 
   .due-col { display: grid; gap: 40px; align-items: center; }
   .due-col--top { align-items: start; }
