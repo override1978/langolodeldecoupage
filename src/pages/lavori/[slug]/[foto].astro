@@ -11,10 +11,13 @@ export const prerender = false; // generata dal Worker a ogni visita, leggendo D
 const { slug, foto: slugFoto } = Astro.params;
 const dati = creaDati(Astro.locals.runtime.env.DB);
 const categoria = await dati.categoria(slug!);
-if (!categoria) return Astro.rewrite('/404');
-const tutte = await dati.fotoCategoria(categoria.id);
+const tutte = categoria ? await dati.fotoCategoria(categoria.id) : [];
 const indice = tutte.findIndex((f) => f.slug === slugFoto);
-if (indice < 0) return Astro.rewrite('/404');
+if (!categoria || indice < 0) {
+  // titolo o categoria cambiati: il vecchio indirizzo rimanda a quello nuovo
+  const nuovo = await dati.indirizzoAttuale(slug!, slugFoto!);
+  return nuovo ? Astro.redirect(nuovo, 301) : Astro.rewrite('/404');
+}
 const f = tutte.at(indice) as Foto;
 const prec = indice > 0 ? tutte.at(indice - 1) : undefined;
 const succ = indice < tutte.length - 1 ? tutte.at(indice + 1) : undefined;
@@ -25,7 +28,9 @@ const urlAssoluto = new URL(urlFoto(f), Astro.site).href;
 // I segnaposto di prova sono SVG, che Facebook non mostra: li salto.
 const immagineOg = f.varianti.s1200.endsWith('.svg') ? undefined : new URL(f.varianti.s1200, Astro.site).href;
 const oggetto = `Informazioni su: ${titolo}`;
-const descrizione = `${titolo} – ${categoria.nome}, lavoro di decoupage fatto a mano da ${sito.autrice}.`;
+const descrizione = f.descrizione
+  ? `${titolo}: ${f.descrizione.replace(/\s+/g, ' ').slice(0, 220)}`
+  : `${titolo} – ${categoria.nome}, lavoro di decoupage fatto a mano da ${sito.autrice}.`;
 ---
 <Base titolo={`${titolo} | ${categoria.nome}`} descrizione={descrizione} attiva="lavori" immagineOg={immagineOg}>
   <section class="section foto-pagina">
@@ -44,6 +49,7 @@ const descrizione = `${titolo} – ${categoria.nome}, lavoro di decoupage fatto 
             </span>
           )}
           <h1>{titolo}</h1>
+          {f.descrizione && <div class="foto-pagina__descrizione">{f.descrizione.split(/\n+/).map((p) => <p>{p}</p>)}</div>}
           <p class="lead">
             Dalla categoria <a href={`/lavori/${categoria.slug}`}>{categoria.nome}</a>.
             {f.disponibilita === 'disponibile' && ' Questo lavoro è disponibile: scrivimi se ti interessa.'}
@@ -74,6 +80,7 @@ const descrizione = `${titolo} – ${categoria.nome}, lavoro di decoupage fatto 
   .foto-pagina__info { display: grid; gap: 4px; }
   .foto-pagina__info h1 { font-size: clamp(34px, 6vw, 48px); margin-top: 8px; }
   .foto-pagina__info .btn-row { margin-top: 8px; }
+  .foto-pagina__descrizione p { font-size: 19px; color: var(--ink-2); margin: 0 0 .6em; }
   .sfoglia { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 17px; }
   .sfoglia a { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); font-weight: 600; text-decoration: none; }
 </style>

@@ -27,6 +27,7 @@ export interface Foto {
   categoriaNome: string | null;
   slug: string;              // unico nella categoria: /lavori/{categoria}/{slug}
   titolo?: string;           // usato anche come testo alternativo
+  descrizione?: string;      // una o due frasi, nella scheda del lavoro
   disponibilita?: Disponibilita; // assente = solo vetrina
   varianti: VariantiFoto;
   larghezza: number;

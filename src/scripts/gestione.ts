@@ -83,10 +83,10 @@ function aggiungiAElenco(c: { id: string; nome: string; slug: string }) {
   const li = document.createElement('li');
   li.dataset.id = c.id;
   li.innerHTML = `<span class="segnaposto" aria-hidden="true"></span>
-    <span class="g-categorie__nome"><a target="_blank" rel="noopener"></a><span class="muted"><span class="conta">0</span> foto</span></span>
+    <span class="g-categorie__nome"><a></a><span class="muted"><span class="conta">0</span> foto</span></span>
     <span class="badge nuove" hidden></span>`;
   const a = li.querySelector('a')!;
-  a.href = `/lavori/${c.slug}`; a.textContent = c.nome;
+  a.href = `/admin/lavori?categoria=${c.slug}`; a.textContent = c.nome;
   $('#elenco-cat').append(li);
 }
 

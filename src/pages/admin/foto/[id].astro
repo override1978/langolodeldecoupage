@@ -1,0 +1,196 @@
+---
+// Gestione: modifica di un lavoro già pubblicato.
+import Gestione from '../../../layouts/Gestione.astro';
+import { categorieGestione, fotoGestione, unaFoto } from '../../../lib/gestione';
+
+export const prerender = false;
+
+const db = Astro.locals.runtime.env.DB;
+const foto = await unaFoto(db, Astro.params.id!);
+if (!foto) return Astro.redirect('/admin/lavori', 302);
+
+const categorie = await categorieGestione(db);
+const sorelle = await fotoGestione(db, foto.categoriaId);
+const i = sorelle.findIndex((f) => f.id === foto.id);
+const prec = i > 0 ? sorelle[i - 1] : undefined;
+const succ = i >= 0 && i < sorelle.length - 1 ? sorelle[i + 1] : undefined;
+const tornaA = `/admin/lavori${foto.categoriaSlug ? `?categoria=${foto.categoriaSlug}` : ''}`;
+const disp = foto.disponibilita ?? '';
+---
+<Gestione titolo={foto.titolo ? `Modifica: ${foto.titolo}` : 'Modifica lavoro'} attiva="lavori">
+  <div class="wrap m-pagina">
+    <a class="m-torna" href={tornaA}>← {foto.categoriaNome ?? 'I tuoi lavori'}</a>
+
+    <div class="m-griglia">
+      <figure class="m-img">
+        <img src={foto.media} alt="" width={foto.larghezza} height={foto.altezza} />
+        {foto.url && <a id="vedi" href={foto.url} target="_blank" rel="noopener">Vedi sul sito<span class="sr-only"> (si apre in una nuova scheda)</span></a>}
+      </figure>
+
+      <form id="modifica" class="m-form" data-id={foto.id} data-succ={succ?.id ?? ''} novalidate>
+        <h1>Modifica lavoro</h1>
+
+        <div class="m-campo">
+          <label for="titolo">Titolo</label>
+          <input id="titolo" name="titolo" type="text" maxlength="120" value={foto.titolo ?? ''} placeholder="Es. Vaso con rose blu" />
+        </div>
+
+        <div class="m-campo">
+          <label for="descrizione">Descrizione <span class="facoltativo">(facoltativa)</span></label>
+          <textarea id="descrizione" name="descrizione" rows="4" maxlength="1000" placeholder="Una o due frasi: tecnica, materiali, misure…">{foto.descrizione ?? ''}</textarea>
+        </div>
+
+        <fieldset class="m-campo">
+          <legend>Disponibilità</legend>
+          <div class="m-scelte">
+            <label class="m-scelta"><input type="radio" name="disponibilita" value="" checked={disp === ''} /><span>Solo vetrina</span></label>
+            <label class="m-scelta"><input type="radio" name="disponibilita" value="disponibile" checked={disp === 'disponibile'} /><span>Disponibile</span></label>
+            <label class="m-scelta"><input type="radio" name="disponibilita" value="su-richiesta" checked={disp === 'su-richiesta'} /><span>Su richiesta</span></label>
+          </div>
+        </fieldset>
+
+        <div class="m-campo">
+          <label for="categoria">Categoria</label>
+          <select id="categoria" name="categoriaId">
+            {!foto.categoriaId && <option value="" selected>Scegli…</option>}
+            {categorie.map((c) => <option value={c.id} selected={c.id === foto.categoriaId}>{c.nome}</option>)}
+          </select>
+        </div>
+
+        <div class="m-spunte">
+          <label class="m-spunta"><input type="checkbox" name="copertina" checked={foto.copertina} /> <span>Usa come <strong>copertina</strong> della categoria</span></label>
+          <label class="m-spunta"><input type="checkbox" name="inEvidenza" checked={foto.inEvidenza} /> <span>Metti <strong>in evidenza</strong> nella Home</span></label>
+        </div>
+
+        <p id="esito" class="m-esito" role="status" aria-live="polite"></p>
+
+        <div class="m-azioni">
+          <button type="submit" class="btn btn--primary" name="azione" value="salva">Salva</button>
+          {succ && <button type="submit" class="btn btn--secondary" name="azione" value="succ">Salva e vai alla successiva</button>}
+        </div>
+
+        <nav class="m-sfoglia" aria-label="Altri lavori della categoria">
+          {prec ? <a href={`/admin/foto/${prec.id}`}>← Precedente</a> : <span />}
+          {i >= 0 && <span class="muted">{i + 1} di {sorelle.length}</span>}
+          {succ ? <a href={`/admin/foto/${succ.id}`}>Successiva →</a> : <span />}
+        </nav>
+
+        <div class="m-elimina">
+          <button type="button" class="m-elimina__apri" id="apri-elimina" aria-expanded="false" aria-controls="conferma">Elimina questa foto</button>
+          <div id="conferma" class="m-elimina__box" hidden>
+            <p><strong>Vuoi davvero eliminarla?</strong> La foto sparirà dal sito e non si potrà recuperare.</p>
+            <div class="m-azioni">
+              <button type="button" class="btn m-rosso" id="elimina" data-torna={tornaA}>Sì, elimina</button>
+              <button type="button" class="btn btn--secondary" id="annulla-elimina">Annulla</button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</Gestione>
+
+<style>
+  .m-pagina { padding-block: 24px 40px; }
+  .m-torna { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; text-decoration: none; margin-bottom: 12px; }
+  .m-griglia { display: grid; gap: 24px; align-items: start; }
+  @media (min-width: 900px) { .m-griglia { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 40px; } .m-img { position: sticky; top: 16px; } .m-img img { max-height: 70vh; } }
+  .m-img { margin: 0; display: grid; gap: 8px; justify-items: start; }
+  .m-img img { width: 100%; max-height: 34vh; object-fit: contain; background: var(--surface-warm); border-radius: var(--r-card); }
+  .m-img a { font-weight: 600; display: inline-flex; align-items: center; min-height: var(--tap); }
+  .m-form { background: var(--surface); border-radius: var(--r-box); padding: clamp(20px, 4vw, 32px); display: grid; gap: 20px; }
+  .m-form h1 { font-size: clamp(28px, 5vw, 36px); margin: 0; }
+  .m-campo { display: grid; gap: 6px; border: 0; padding: 0; margin: 0; min-width: 0; }
+  .m-campo label, .m-campo legend { font-weight: 600; font-size: 17px; padding: 0; margin-bottom: 6px; }
+  .facoltativo { font-weight: 400; color: var(--ink-3); }
+  .m-campo input[type='text'], .m-campo textarea, .m-campo select {
+    width: 100%; min-height: var(--tap); padding: 12px 14px; border: 1.5px solid var(--border-input); border-radius: var(--r-field);
+    background: var(--surface); font: 400 18px/1.4 var(--font-sans); color: var(--ink);
+  }
+  .m-scelte { display: flex; flex-wrap: wrap; gap: 10px; }
+  .m-scelta { position: relative; }
+  .m-scelta input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .m-scelta span { display: inline-flex; align-items: center; min-height: 48px; padding: 0 18px; border-radius: var(--r-pill); background: var(--chip); font-weight: 500; }
+  .m-scelta input:checked + span { background: var(--accent); color: #fff; }
+  .m-scelta input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .m-spunte { display: grid; gap: 4px; }
+  .m-spunta { display: flex; align-items: center; gap: 12px; min-height: var(--tap); cursor: pointer; }
+  .m-spunta input { width: 24px; height: 24px; accent-color: var(--accent); flex: none; }
+  .m-esito { margin: 0; font-weight: 500; }
+  .m-esito:empty { display: none; }
+  .m-esito.ok { color: var(--accent-dark); background: var(--accent-soft); padding: 12px 16px; border-radius: var(--r-field); }
+  .m-esito.errore { color: #8C1D18; }
+  .m-azioni { display: flex; flex-wrap: wrap; gap: 10px; }
+  .m-sfoglia { white-space: nowrap; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .m-sfoglia a { white-space: nowrap; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; min-height: var(--tap); }
+  .m-elimina { padding-top: 12px; border-top: 1px solid var(--border); }
+  .m-elimina__apri { background: none; border: 0; padding: 0; min-height: var(--tap); color: #8C1D18; font: 600 16px var(--font-sans); text-decoration: underline; cursor: pointer; }
+  .m-elimina__box { margin-top: 8px; padding: 16px; border-radius: var(--r-field); background: #FBEDEC; display: grid; gap: 12px; }
+  .m-elimina__box p { margin: 0; }
+  .m-rosso { background: #B3261E; color: #fff; }
+  .m-rosso:hover { background: #8C1D18; color: #fff; }
+</style>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('#modifica')!;
+  const esito = document.querySelector<HTMLParagraphElement>('#esito')!;
+  const id = form.dataset.id!;
+  let modificato = false;
+  form.addEventListener('input', () => { modificato = true; esito.textContent = ''; esito.className = 'm-esito'; });
+  window.addEventListener('beforeunload', (e) => { if (modificato) e.preventDefault(); });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const azione = ((e as SubmitEvent).submitter as HTMLButtonElement | null)?.value ?? 'salva';
+    const d = new FormData(form);
+    const bottoni = form.querySelectorAll<HTMLButtonElement>('button[type=submit]');
+    bottoni.forEach((b) => (b.disabled = true));
+    esito.className = 'm-esito';
+    esito.textContent = 'Salvataggio…';
+    try {
+      const r = await fetch(`/api/admin/foto/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          titolo: d.get('titolo'),
+          descrizione: d.get('descrizione'),
+          disponibilita: d.get('disponibilita') ?? '',
+          categoriaId: d.get('categoriaId'),
+          copertina: d.get('copertina') === 'on',
+          inEvidenza: d.get('inEvidenza') === 'on',
+        }),
+      });
+      const json = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(json.errore ?? 'Non è stato possibile salvare. Riprova.');
+      modificato = false;
+      if (azione === 'succ' && form.dataset.succ) { location.href = `/admin/foto/${form.dataset.succ}`; return; }
+      const vedi = document.querySelector<HTMLAnchorElement>('#vedi');
+      if (vedi && json.foto?.url) vedi.href = json.foto.url;
+      esito.classList.add('ok');
+      esito.textContent = 'Salvato! Le modifiche sono già sul sito.';
+    } catch (err) {
+      esito.classList.add('errore');
+      esito.textContent = (err as Error).message;
+    } finally {
+      bottoni.forEach((b) => (b.disabled = false));
+    }
+  });
+
+  // Eliminazione con conferma
+  const apri = document.querySelector<HTMLButtonElement>('#apri-elimina')!;
+  const box = document.querySelector<HTMLDivElement>('#conferma')!;
+  apri.addEventListener('click', () => { box.hidden = false; apri.setAttribute('aria-expanded', 'true'); box.querySelector<HTMLButtonElement>('#elimina')!.focus(); });
+  document.querySelector('#annulla-elimina')!.addEventListener('click', () => { box.hidden = true; apri.setAttribute('aria-expanded', 'false'); apri.focus(); });
+  document.querySelector<HTMLButtonElement>('#elimina')!.addEventListener('click', async (e) => {
+    const btn = e.currentTarget as HTMLButtonElement;
+    btn.disabled = true;
+    btn.textContent = 'Elimino…';
+    const r = await fetch(`/api/admin/foto/${id}`, { method: 'DELETE' });
+    if (r.ok) { modificato = false; location.href = `${btn.dataset.torna}${btn.dataset.torna!.includes('?') ? '&' : '?'}esito=eliminata`; return; }
+    const json = await r.json().catch(() => ({}));
+    btn.disabled = false;
+    btn.textContent = 'Sì, elimina';
+    esito.className = 'm-esito errore';
+    esito.textContent = json.errore ?? 'Non è stato possibile eliminare. Riprova.';
+  });
+</script>

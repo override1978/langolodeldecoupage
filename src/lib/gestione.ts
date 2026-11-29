@@ -124,5 +124,143 @@ export async function pubblicaFoto(db: D1Database, r2: R2Bucket, f: NuovaFoto) {
   return { id, slug, url: `/lavori/${categoria.slug}/${slug}`, categoria: categoria.nome };
 }
 
+// --- Lavori già pubblicati: elenco, modifica, eliminazione
+
+export interface FotoGestione {
+  id: string;
+  categoriaId: string | null;
+  categoriaSlug: string | null;
+  categoriaNome: string | null;
+  slug: string;
+  titolo: string | null;
+  descrizione: string | null;
+  disponibilita: 'disponibile' | 'su-richiesta' | null;
+  inEvidenza: boolean;
+  copertina: boolean; // è la copertina scelta per la sua categoria
+  miniatura: string;
+  media: string;
+  larghezza: number;
+  altezza: number;
+  url: string | null; // pagina pubblica
+}
+
+interface RigaFotoGestione {
+  id: string; categoria_id: string | null; categoria_slug: string | null; categoria_nome: string | null;
+  slug: string; titolo: string | null; descrizione: string | null; disponibilita: FotoGestione['disponibilita'];
+  in_evidenza: number; copertina: number; chiave_400: string; chiave_1200: string; larghezza: number; altezza: number;
+}
+
+const SELECT_FOTO_GESTIONE = `
+  SELECT f.id, f.categoria_id, c.slug AS categoria_slug, c.nome AS categoria_nome, f.slug, f.titolo, f.descrizione,
+    f.disponibilita, f.in_evidenza, (c.copertina_foto_id = f.id) AS copertina, f.chiave_400, f.chiave_1200, f.larghezza, f.altezza
+  FROM foto f LEFT JOIN categorie c ON c.id = f.categoria_id`;
+
+function inFotoGestione(r: RigaFotoGestione): FotoGestione {
+  return {
+    id: r.id,
+    categoriaId: r.categoria_id,
+    categoriaSlug: r.categoria_slug,
+    categoriaNome: r.categoria_nome,
+    slug: r.slug,
+    titolo: r.titolo,
+    descrizione: r.descrizione,
+    disponibilita: r.disponibilita,
+    inEvidenza: r.in_evidenza === 1,
+    copertina: r.copertina === 1,
+    miniatura: urlImmagine(r.chiave_400),
+    media: urlImmagine(r.chiave_1200),
+    larghezza: r.larghezza,
+    altezza: r.altezza,
+    url: r.categoria_slug ? `/lavori/${r.categoria_slug}/${r.slug}` : null,
+  };
+}
+
+/** Foto di una categoria nell'ordine della galleria (null = senza categoria). */
+export async function fotoGestione(db: D1Database, categoriaId: string | null): Promise<FotoGestione[]> {
+  const { results } = categoriaId
+    ? await db.prepare(`${SELECT_FOTO_GESTIONE} WHERE f.categoria_id = ? ORDER BY f.ordine, f.pubblicata_il DESC`).bind(categoriaId).all<RigaFotoGestione>()
+    : await db.prepare(`${SELECT_FOTO_GESTIONE} WHERE f.categoria_id IS NULL ORDER BY f.pubblicata_il DESC`).all<RigaFotoGestione>();
+  return results.map(inFotoGestione);
+}
+
+export async function unaFoto(db: D1Database, id: string): Promise<FotoGestione | null> {
+  const r = await db.prepare(`${SELECT_FOTO_GESTIONE} WHERE f.id = ?`).bind(id).first<RigaFotoGestione>();
+  return r ? inFotoGestione(r) : null;
+}
+
+export interface ModificheFoto {
+  titolo: string;
+  descrizione: string;
+  disponibilita: '' | 'disponibile' | 'su-richiesta';
+  categoriaId: string;
+  inEvidenza: boolean;
+  copertina: boolean;
+}
+
+/**
+ * Salva le modifiche. Se cambiano titolo o categoria cambia anche l'indirizzo della pagina:
+ * quello vecchio viene ricordato in foto_alias e rimanda al nuovo.
+ */
+export async function aggiornaFoto(db: D1Database, id: string, m: ModificheFoto): Promise<FotoGestione> {
+  const prima = await unaFoto(db, id);
+  if (!prima) throw new ErroreGestione('Questa foto non esiste più.');
+
+  const titolo = m.titolo.trim().replace(/\s+/g, ' ').slice(0, 120) || null;
+  const descrizione = m.descrizione.trim().replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').slice(0, 1000) || null;
+  if (!['', 'disponibile', 'su-richiesta'].includes(m.disponibilita)) throw new ErroreGestione('Disponibilità non valida.');
+  const disponibilita = m.disponibilita || null;
+
+  const categoria = await db.prepare('SELECT id, slug FROM categorie WHERE id = ?').bind(m.categoriaId).first<{ id: string; slug: string }>();
+  if (!categoria) throw new ErroreGestione('Scegli una categoria.');
+
+  // nuovo slug solo se cambia il titolo o la categoria
+  let slug = prima.slug;
+  const cambiaCategoria = categoria.id !== prima.categoriaId;
+  if (cambiaCategoria || (titolo ?? '') !== (prima.titolo ?? '')) {
+    const base = titolo ? slugify(titolo) : `foto-${id.replace(/^wp-/, '').slice(0, 6)}`;
+    slug = base === prima.slug && !cambiaCategoria ? prima.slug : await slugLibero(
+      async (s) => !!(await db.prepare('SELECT 1 FROM foto WHERE categoria_id = ? AND slug = ? AND id <> ?').bind(categoria.id, s, id).first()),
+      base,
+    );
+  }
+
+  const istruzioni = [];
+  if (cambiaCategoria) {
+    // in cima alla nuova categoria; non è più copertina di quella vecchia
+    const { ordine } = (await db.prepare('SELECT COALESCE(MIN(ordine), 0) - 1 AS ordine FROM foto WHERE categoria_id = ?').bind(categoria.id).first<{ ordine: number }>())!;
+    istruzioni.push(db.prepare('UPDATE foto SET ordine = ? WHERE id = ?').bind(ordine, id));
+    istruzioni.push(db.prepare('UPDATE categorie SET copertina_foto_id = NULL WHERE copertina_foto_id = ?').bind(id));
+  }
+  istruzioni.push(db.prepare('UPDATE foto SET titolo = ?, descrizione = ?, disponibilita = ?, categoria_id = ?, slug = ?, in_evidenza = ? WHERE id = ?')
+    .bind(titolo, descrizione, disponibilita, categoria.id, slug, m.inEvidenza ? 1 : 0, id));
+  if (m.copertina) istruzioni.push(db.prepare('UPDATE categorie SET copertina_foto_id = ? WHERE id = ?').bind(id, categoria.id));
+  else if (prima.copertina && !cambiaCategoria) istruzioni.push(db.prepare('UPDATE categorie SET copertina_foto_id = NULL WHERE id = ?').bind(categoria.id));
+
+  const nuovoIndirizzo = `${categoria.slug}/${slug}`;
+  if (prima.categoriaSlug && `${prima.categoriaSlug}/${prima.slug}` !== nuovoIndirizzo) {
+    istruzioni.push(db.prepare('INSERT OR REPLACE INTO foto_alias (categoria_slug, slug, foto_id, creato_il) VALUES (?, ?, ?, ?)')
+      .bind(prima.categoriaSlug, prima.slug, id, new Date().toISOString()));
+  }
+  // se il nuovo indirizzo era un vecchio alias (anche di un'altra foto), ora appartiene a questa foto
+  istruzioni.push(db.prepare('DELETE FROM foto_alias WHERE categoria_slug = ? AND slug = ?').bind(categoria.slug, slug));
+
+  await db.batch(istruzioni);
+  return (await unaFoto(db, id))!;
+}
+
+/** Elimina la foto: riga in D1, vecchi indirizzi e i tre file su R2. */
+export async function eliminaFoto(db: D1Database, r2: R2Bucket, id: string): Promise<{ categoriaSlug: string | null }> {
+  const r = await db.prepare('SELECT f.chiave_400, f.chiave_1200, f.chiave_2400, c.slug AS categoria_slug FROM foto f LEFT JOIN categorie c ON c.id = f.categoria_id WHERE f.id = ?')
+    .bind(id).first<{ chiave_400: string; chiave_1200: string; chiave_2400: string; categoria_slug: string | null }>();
+  if (!r) throw new ErroreGestione('Questa foto non esiste più.');
+  await db.batch([
+    db.prepare('UPDATE categorie SET copertina_foto_id = NULL WHERE copertina_foto_id = ?').bind(id),
+    db.prepare('DELETE FROM foto_alias WHERE foto_id = ?').bind(id),
+    db.prepare('DELETE FROM foto WHERE id = ?').bind(id),
+  ]);
+  await r2.delete([r.chiave_400, r.chiave_1200, r.chiave_2400]);
+  return { categoriaSlug: r.categoria_slug };
+}
+
 /** Errore da mostrare così com'è a Maria Carla. */
 export class ErroreGestione extends Error {}

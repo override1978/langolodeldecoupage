@@ -13,7 +13,7 @@ interface RigaCategoria {
 
 interface RigaFoto {
   id: string; categoria_id: string | null; categoria_slug: string | null; categoria_nome: string | null;
-  slug: string; titolo: string | null; disponibilita: Disponibilita | null;
+  slug: string; titolo: string | null; descrizione: string | null; disponibilita: Disponibilita | null;
   chiave_400: string; chiave_1200: string; chiave_2400: string;
   larghezza: number; altezza: number; in_evidenza: number; ordine: number; pubblicata_il: string;
 }
@@ -33,6 +33,7 @@ function inFoto(r: RigaFoto): Foto {
     categoriaNome: r.categoria_nome,
     slug: r.slug,
     titolo: r.titolo ?? undefined,
+    descrizione: r.descrizione ?? undefined,
     disponibilita: r.disponibilita ?? undefined,
     varianti: { s400: urlImmagine(r.chiave_400), s1200: urlImmagine(r.chiave_1200), s2400: urlImmagine(r.chiave_2400) },
     larghezza: r.larghezza,
@@ -127,7 +128,16 @@ export function creaDati(db: D1Database) {
     return results.map(inFoto);
   }
 
-  return { categorie, categoria, categoriaInPrimoPiano, fotoCategoria, recenti, inEvidenza };
+  /** Vecchio indirizzo di una foto (titolo o categoria cambiati): restituisce quello attuale. */
+  async function indirizzoAttuale(categoriaSlug: string, slug: string): Promise<string | null> {
+    const r = await db.prepare(`
+      SELECT c.slug AS categoria_slug, f.slug FROM foto_alias a
+      JOIN foto f ON f.id = a.foto_id JOIN categorie c ON c.id = f.categoria_id
+      WHERE a.categoria_slug = ? AND a.slug = ? AND c.visibile = 1`).bind(categoriaSlug, slug).first<{ categoria_slug: string; slug: string }>();
+    return r ? `/lavori/${r.categoria_slug}/${r.slug}` : null;
+  }
+
+  return { categorie, categoria, categoriaInPrimoPiano, fotoCategoria, recenti, inEvidenza, indirizzoAttuale };
 }
 
 /** Indirizzo della pagina di una foto: /lavori/{categoria}/{foto} */

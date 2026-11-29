@@ -1,0 +1,88 @@
+---
+// Gestione: "I tuoi lavori". Scegli la categoria, tocca una foto per modificarla.
+import Gestione from '../../layouts/Gestione.astro';
+import { categorieGestione, fotoGestione } from '../../lib/gestione';
+
+export const prerender = false;
+
+const db = Astro.locals.runtime.env.DB;
+const categorie = await categorieGestione(db);
+const richiesta = Astro.url.searchParams.get('categoria');
+const scelta = categorie.find((c) => c.slug === richiesta) ?? categorie[0];
+const foto = scelta ? await fotoGestione(db, scelta.id) : [];
+const esito = Astro.url.searchParams.get('esito'); // es. "eliminata" dopo un'eliminazione
+const senzaTitolo = foto.filter((f) => !f.titolo).length;
+---
+<Gestione titolo="I tuoi lavori" attiva="lavori">
+  <div class="wrap l-pagina">
+    <h1>I tuoi lavori</h1>
+    <p class="lead">Scegli una categoria e tocca un lavoro per cambiarne titolo, descrizione o disponibilità.</p>
+
+    {esito === 'eliminata' && <p class="l-esito" role="status">Foto eliminata.</p>}
+
+    <nav class="l-cat" aria-label="Categorie">
+      {categorie.map((c) => (
+        <a class="chip" href={`/admin/lavori?categoria=${c.slug}`} aria-current={c.id === scelta?.id ? 'page' : undefined}>
+          {c.nome} <span class="l-cat__n">{c.numeroFoto}</span>
+        </a>
+      ))}
+    </nav>
+
+    {scelta && (
+      <section aria-labelledby="t-cat">
+        <div class="l-testa">
+          <h2 id="t-cat">{scelta.nome}</h2>
+          <a href={`/lavori/${scelta.slug}`} target="_blank" rel="noopener">Vedi la pagina sul sito<span class="sr-only"> (si apre in una nuova scheda)</span></a>
+        </div>
+        {senzaTitolo > 0 && <p class="muted">{senzaTitolo === 1 ? '1 lavoro senza titolo' : `${senzaTitolo} lavori senza titolo`}.</p>}
+
+        {foto.length === 0 ? (
+          <p class="muted">In questa categoria non ci sono ancora lavori. <a href="/admin">Aggiungine uno</a>.</p>
+        ) : (
+          <ul class="l-griglia">
+            {foto.map((f) => (
+              <li>
+                <a href={`/admin/foto/${f.id}`} class="l-foto">
+                  <img src={f.miniatura} alt="" width={f.larghezza} height={f.altezza} loading="lazy" />
+                  <span class="l-foto__titolo">{f.titolo ?? <em>Senza titolo</em>}</span>
+                  <span class="l-foto__segni">
+                    {f.copertina && <span class="badge">Copertina</span>}
+                    {f.disponibilita === 'disponibile' && <span class="badge badge--pieno">Disponibile</span>}
+                    {f.disponibilita === 'su-richiesta' && <span class="badge">Su richiesta</span>}
+                    {f.inEvidenza && <span class="badge">In evidenza</span>}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    )}
+  </div>
+</Gestione>
+
+<script>
+  // su telefono la fila di categorie scorre: porta in vista quella scelta
+  document.querySelector('.l-cat [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+</script>
+
+<style>
+  .l-pagina { padding-block: 32px; }
+  h1 { font-size: clamp(34px, 6vw, 48px); }
+  .l-esito { background: var(--accent-soft); color: var(--accent-dark); padding: 12px 16px; border-radius: var(--r-field); font-weight: 500; }
+  .l-cat { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 12px; margin: 8px 0 20px; scrollbar-width: thin; }
+  .l-cat .chip { flex: none; gap: 8px; }
+  .l-cat__n { font-size: 14px; opacity: .7; }
+  .l-testa { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+  .l-testa h2 { font-size: 30px; margin: 0; }
+  .l-testa a { font-weight: 600; display: inline-flex; align-items: center; min-height: var(--tap); }
+  .l-griglia { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+  .l-foto { display: grid; gap: 8px; height: 100%; padding: 8px 8px 12px; background: var(--surface); border-radius: var(--r-card); color: var(--ink); text-decoration: none; border: 2px solid transparent; }
+  .l-foto:hover { border-color: var(--accent-border); color: var(--ink); }
+  .l-foto img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: calc(var(--r-card) - 6px); background: var(--surface-warm); }
+  .l-foto__titolo { font-weight: 600; font-size: 16px; line-height: 1.3; padding-inline: 4px; }
+  .l-foto__titolo em { font-weight: 400; color: var(--ink-3); }
+  .l-foto__segni { display: flex; flex-wrap: wrap; gap: 6px; padding-inline: 4px; }
+  .l-foto__segni .badge { font-size: 12px; padding: 1px 8px; }
+  .l-foto__segni:empty { display: none; }
+</style>

@@ -2,8 +2,8 @@
 import '../styles/global.css';
 import { sito } from '../config';
 
-interface Props { titolo: string; }
-const { titolo } = Astro.props;
+interface Props { titolo: string; attiva?: 'aggiungi' | 'lavori'; }
+const { titolo, attiva } = Astro.props;
 const utente = Astro.locals.utente;
 ---
 <!doctype html>
@@ -35,6 +35,10 @@ const utente = Astro.locals.utente;
         </span>
         <a class="g-vedi" href="/" target="_blank" rel="noopener">Vedi il sito<span class="sr-only"> (si apre in una nuova scheda)</span></a>
       </div>
+      <nav class="wrap g-schede" aria-label="Sezioni della gestione">
+        <a href="/admin" aria-current={attiva === 'aggiungi' ? 'page' : undefined}>Aggiungi</a>
+        <a href="/admin/lavori" aria-current={attiva === 'lavori' ? 'page' : undefined}>I tuoi lavori</a>
+      </nav>
     </header>
     <div class="wrap" id="installa" hidden>
       <div class="g-installa">
@@ -86,6 +90,10 @@ const utente = Astro.locals.utente;
   .g-logo__a { width: 36px; height: 36px; flex: none; }
   .g-logo__sito { color: var(--ink-3); font-size: 16px; }
   @media (max-width: 559px) { .g-logo__sito { display: none; } }
+  .g-schede { display: flex; gap: 4px; }
+  .g-schede a { flex: 0 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 18px; font-weight: 600; color: var(--ink-2); text-decoration: none; border-bottom: 3px solid transparent; }
+  .g-schede a[aria-current='page'] { color: var(--accent-dark); border-bottom-color: var(--accent); }
+  @media (max-width: 559px) { .g-schede a { flex: 1 1 0; } }
   .g-vedi { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }
   .g-installa { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 16px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-box); }
   .g-installa img { flex: none; }

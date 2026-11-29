@@ -7,7 +7,7 @@ export const prerender = false;
 
 const categorie = await categorieGestione(Astro.locals.runtime.env.DB);
 ---
-<Gestione titolo="Aggiungi nuovi lavori">
+<Gestione titolo="Aggiungi nuovi lavori" attiva="aggiungi">
   <div class="wrap g-griglia">
     <section class="g-passi" aria-labelledby="t-aggiungi">
       <h1 id="t-aggiungi">Aggiungi nuovi lavori</h1>
@@ -80,14 +80,14 @@ const categorie = await categorieGestione(Astro.locals.runtime.env.DB);
           <li data-id={c.id}>
             {c.copertina ? <img src={c.copertina} alt="" width="56" height="56" loading="lazy" /> : <span class="segnaposto" aria-hidden="true" />}
             <span class="g-categorie__nome">
-              <a href={`/lavori/${c.slug}`} target="_blank" rel="noopener">{c.nome}</a>
+              <a href={`/admin/lavori?categoria=${c.slug}`}>{c.nome}</a>
               <span class="muted"><span class="conta">{c.numeroFoto}</span> foto{!c.visibile && ' · nascosta'}</span>
             </span>
             <span class="badge nuove" hidden></span>
           </li>
         ))}
       </ul>
-      <p class="muted g-categorie__nota">Rinominare, scegliere la copertina e cambiare l'ordine: in arrivo nel prossimo aggiornamento.</p>
+      <p class="muted g-categorie__nota">Tocca una categoria per modificare o eliminare i suoi lavori.</p>
     </aside>
   </div>
 </Gestione>
