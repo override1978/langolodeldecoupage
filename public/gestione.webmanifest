@@ -1,0 +1,19 @@
+{
+  "id": "/admin",
+  "name": "Gestione L'Angolo del decoupage",
+  "short_name": "Gestione",
+  "description": "Pubblica i nuovi lavori sul sito L'Angolo del decoupage.",
+  "lang": "it",
+  "start_url": "/admin",
+  "scope": "/admin",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F2EEE7",
+  "theme_color": "#FFFFFF",
+  "icons": [
+    { "src": "/icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icona-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icona-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
