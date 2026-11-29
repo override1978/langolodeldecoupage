@@ -4,7 +4,7 @@
 export const sito = {
   // true = chiede a Google di non indicizzare il sito (meta noindex). Lanciato il 29/11/2026: false.
   preLancio: false,
-  nome: "L'Angolo del decoupage",
+  nome: "L'Angolo del Decoupage",
   autrice: 'Maria Carla Vallino',
   luogo: 'Saluggia (VC)',
   mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Saluggia%20VC',

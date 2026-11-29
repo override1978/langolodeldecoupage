@@ -76,7 +76,7 @@ export function testoEmail(m: DatiMessaggio, sito: string): string {
 export function emailGrezza(m: DatiMessaggio, mittente: string, destinatario: string, sito: string, id: string): string {
   const dominio = mittente.split('@')[1];
   return [
-    `From: ${intestazione("Sito L'Angolo del decoupage")} <${mittente}>`,
+    `From: ${intestazione("Sito L'Angolo del Decoupage")} <${mittente}>`,
     `To: <${destinatario}>`,
     `Reply-To: ${intestazione(m.nome)} <${m.email}>`,
     `Subject: ${intestazione(`Messaggio dal sito: ${m.oggetto}`)}`,

@@ -64,7 +64,7 @@ function titoloDa(alt, url) {
 }
 
 async function scarica(url) {
-  const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (importazione L\'Angolo del decoupage)' } });
+  const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (importazione L\'Angolo del Decoupage)' } });
   if (!r.ok) throw new Error(`${r.status} su ${url}`);
   return r;
 }

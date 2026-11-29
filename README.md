@@ -1,4 +1,4 @@
-# L'Angolo del decoupage
+# L'Angolo del Decoupage
 
 Nuovo sito vetrina di langolodeldecoupage.app (sostituisce langolodeldecoupage.it). Astro su un Cloudflare Worker, con D1 (categorie e foto) e R2 (file delle foto). Specifiche: hand-off di progettazione in Claude Docs.
 
