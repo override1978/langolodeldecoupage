@@ -9,8 +9,8 @@ export const sito = {
   luogo: 'Saluggia (VC)',
   mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Saluggia%20VC',
   telefono: '328 6615269',
-  // DA DECIDERE: il sito attuale mostra un indirizzo sul dominio "langalodeldecoupage.it" (probabile refuso).
-  email: null as string | null,
+  // Inoltrato da Cloudflare Email Routing alla casella verificata di Maria Carla.
+  email: 'mariacarlavallino@langolodeldecoupage.app' as string | null,
   facebookUrl: null as string | null, // DA COMPILARE
   flickrUrl: null as string | null,   // DA COMPILARE (o togliere, decide Maria Carla)
 };
