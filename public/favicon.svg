@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#A64B2A"/><text x="32" y="45" font-family="Georgia, serif" font-size="38" fill="#fff" text-anchor="middle">A</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 512 512">
+  <title>L'Angolo del decoupage</title>
+  <rect width="512" height="512" rx="96" fill="#E9E3D9"/>
+  <rect x="88" y="88" width="336" height="336" fill="#F6E6DC"/>
+  <circle cx="256" cy="256" r="96" fill="#A64B2A"/>
+  <circle cx="256" cy="256" r="36" fill="#E3C9A8"/>
+  <g fill="#7E3820">
+    <polygon points="56,56 216,56 56,216"/><polygon points="456,56 296,56 456,216"/><polygon points="56,456 216,456 56,296"/><polygon points="456,456 296,456 456,296"/>
+  </g>
+</svg>

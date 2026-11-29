@@ -1,0 +1,12 @@
+{
+  "name": "L'Angolo del decoupage",
+  "short_name": "L'Angolo",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#F7F4EF",
+  "theme_color": "#F7F4EF",
+  "icons": [
+    { "src": "/icona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icona-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
