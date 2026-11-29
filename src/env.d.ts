@@ -8,6 +8,11 @@ interface Env {
   ACCESS_TEAM_DOMAIN?: string;
   ACCESS_AUD?: string;
   ADMIN_SVILUPPO?: string;
+  // Modulo contatti
+  EMAIL?: import('@cloudflare/workers-types').SendEmail;     // Email Routing (send_email)
+  EMAIL_MITTENTE?: string;                                   // es. sito@langolodeldecoupage.app
+  EMAIL_DESTINAZIONE?: string;                               // secret: casella di Maria Carla
+  LIMITE_CONTATTI?: import('@cloudflare/workers-types').RateLimit;
 }
 
 type Runtime = import('@astrojs/cloudflare').Runtime<Env>;

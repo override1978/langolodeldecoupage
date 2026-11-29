@@ -16,8 +16,17 @@
   // Si trovano in Zero Trust → Access → Applicazioni → (l'app della gestione).
   "vars": {
     "ACCESS_TEAM_DOMAIN": "https://super-salad-1f83.cloudflareaccess.com",
-    "ACCESS_AUD": "cd62a3d2ce68032b3b9bc178d44edc97ee64e5c68ab3e3e126d948ec19a8c9ac"
+    "ACCESS_AUD": "cd62a3d2ce68032b3b9bc178d44edc97ee64e5c68ab3e3e126d948ec19a8c9ac",
+    // Mittente delle email del modulo contatti (indirizzo del dominio, Email Routing attivo).
+    // Il destinatario è il secret EMAIL_DESTINAZIONE: npx wrangler secret put EMAIL_DESTINAZIONE
+    "EMAIL_MITTENTE": "sito@langolodeldecoupage.app"
   },
+
+  // Modulo contatti: invio email con Email Routing e limite di 3 messaggi al minuto per IP.
+  "send_email": [{ "name": "EMAIL" }],
+  "ratelimits": [
+    { "name": "LIMITE_CONTATTI", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } }
+  ],
 
   // Database: categorie e foto (Europa occidentale).
   "d1_databases": [
