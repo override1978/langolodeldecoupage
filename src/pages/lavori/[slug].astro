@@ -4,6 +4,7 @@ import Icona from '../../components/Icona.astro';
 import MiPiace from '../../components/MiPiace.astro';
 import { sito } from '../../config';
 import { creaDati, altFoto, urlFoto, etichettaDisponibilita, immagineAnteprima } from '../../lib/dati';
+import { briciole, grafo } from '../../lib/seo';
 
 export const prerender = false; // generata dal Worker a ogni visita, leggendo D1
 
@@ -18,17 +19,13 @@ const titoloSeo = categoria.descrizione
   ? `${categoria.nome} – ${categoria.descrizione.replace(/\.$/, '').toLowerCase()}`
   : `${categoria.nome} in decoupage`;
 
-const datiStrutturati = {
-  '@context': 'https://schema.org',
-  '@type': 'ImageGallery',
-  name: categoria.nome,
-  description: categoria.descrizione,
-  author: { '@type': 'Person', name: sito.autrice },
-  url: new URL(`/lavori/${categoria.slug}`, Astro.site).href,
-};
+const datiStrutturati = grafo(
+  briciole(Astro.site!, [{ nome: 'Home', percorso: '/' }, { nome: categoria.nome, percorso: `/lavori/${categoria.slug}` }]),
+  { '@type': 'ImageGallery', name: categoria.nome, author: { '@id': new URL('/chi-sono#maria-carla', Astro.site).href }, ...(categoria.descrizione ? { description: categoria.descrizione } : {}), url: new URL(`/lavori/${categoria.slug}`, Astro.site).href, inLanguage: 'it-IT' },
+);
 ---
 <Base titolo={titoloSeo} descrizione={categoria.descrizione ?? `${categoria.nome}: lavori di decoupage di ${sito.autrice}.`} attiva="lavori" immagineOg={immagineAnteprima(categoria.copertina ?? foto[0], Astro.site)}>
-  <script type="application/ld+json" slot="head" set:html={JSON.stringify(datiStrutturati)} />
+  <script type="application/ld+json" slot="head" set:html={datiStrutturati} />
 
   <section class="section testa-cat">
     <div class="wrap">

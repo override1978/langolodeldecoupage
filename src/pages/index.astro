@@ -5,6 +5,7 @@ import ModuloContatti from '../components/ModuloContatti.astro';
 import { sito } from '../config';
 import { creaDati, altFoto, urlFoto, immagineAnteprima } from '../lib/dati';
 import { leggiTesti } from '../lib/testi';
+import { grafo, persona, sitoWeb } from '../lib/seo';
 
 export const prerender = false; // generata dal Worker a ogni visita, leggendo D1
 
@@ -15,6 +16,7 @@ const [categorie, primoPiano, recenti, collage, amati, testi] = await Promise.al
 ]);
 const { t, ritratto } = testi;
 const paragrafi = (s: string) => s.split(/\n+/).filter(Boolean);
+const datiStrutturati = grafo(sitoWeb(Astro.site!), persona(Astro.site!, ritratto.url));
 // "I più amati" compare quando almeno due lavori hanno ricevuto cuori
 const mostraAmati = amati.length >= 2;
 ---
@@ -23,6 +25,7 @@ const mostraAmati = amati.length >= 2;
   attiva="home"
   immagineOg={immagineAnteprima(collage[0], Astro.site)}
 >
+  <script type="application/ld+json" slot="head" set:html={datiStrutturati} />
   <!-- Apertura -->
   <section class="section apertura">
     <div class="wrap apertura__griglia">

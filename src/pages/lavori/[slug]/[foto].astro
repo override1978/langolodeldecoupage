@@ -6,6 +6,7 @@ import MiPiace from '../../../components/MiPiace.astro';
 import { sito } from '../../../config';
 import { creaDati, altFoto, titoloFoto, urlFoto, etichettaDisponibilita } from '../../../lib/dati';
 import type { Foto } from '../../../lib/tipi';
+import { briciole, grafo, opera } from '../../../lib/seo';
 
 export const prerender = false; // generata dal Worker a ogni visita, leggendo D1
 
@@ -32,8 +33,13 @@ const oggetto = `Informazioni su: ${titolo}`;
 const descrizione = f.descrizione
   ? `${titolo}: ${f.descrizione.replace(/\s+/g, ' ').slice(0, 220)}`
   : `${titolo} – ${categoria.nome}, lavoro di decoupage fatto a mano da ${sito.autrice}.`;
+const datiStrutturati = grafo(
+  opera(Astro.site!, { nome: titolo, descrizione: f.descrizione, percorso: urlFoto(f), immagini: [f.varianti.s2400, f.varianti.s1200], categoria: categoria.nome, pubblicata: f.pubblicataIl }),
+  briciole(Astro.site!, [{ nome: 'Home', percorso: '/' }, { nome: categoria.nome, percorso: `/lavori/${categoria.slug}` }, { nome: titolo, percorso: urlFoto(f) }]),
+);
 ---
 <Base titolo={`${titolo} | ${categoria.nome}`} descrizione={descrizione} attiva="lavori" immagineOg={immagineOg}>
+  <script type="application/ld+json" slot="head" set:html={datiStrutturati} />
   <section class="section foto-pagina">
     <div class="wrap">
       <a class="torna" href={`/lavori/${categoria.slug}`}><Icona nome="indietro" /> {categoria.nome}</a>

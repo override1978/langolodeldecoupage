@@ -2,22 +2,17 @@
 import Base from '../layouts/Base.astro';
 import { sito } from '../config';
 import { leggiTesti } from '../lib/testi';
+import { grafo, persona as personaLd, sitoWeb } from '../lib/seo';
 
 export const prerender = false; // i testi e la foto si cambiano dalla Gestione (tabella testi)
 
 const { t, elenco, ritratto } = await leggiTesti(Astro.locals.runtime.env.DB);
 const paragrafi = (s: string) => s.split(/\n+/).filter(Boolean);
 
-const persona = {
-  '@context': 'https://schema.org',
-  '@type': 'Person',
-  name: sito.autrice,
-  address: { '@type': 'PostalAddress', addressLocality: 'Saluggia', addressRegion: 'VC', addressCountry: 'IT' },
-  url: new URL('/chi-sono', Astro.site).href,
-};
+const datiStrutturati = grafo(personaLd(Astro.site!, ritratto.url), sitoWeb(Astro.site!));
 ---
 <Base titolo="Chi sono" descrizione={`${sito.autrice}: infermiera professionale con la passione per il decoupage, il laboratorio in mansarda e i materiali con cui lavoro.`} attiva="chi-sono" immagineOg={new URL(ritratto.url, Astro.site).href}>
-  <script type="application/ld+json" slot="head" set:html={JSON.stringify(persona)} />
+  <script type="application/ld+json" slot="head" set:html={datiStrutturati} />
 
   <section class="section">
     <div class="wrap apertura">
