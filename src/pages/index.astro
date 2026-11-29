@@ -199,14 +199,16 @@ const mostraAmati = amati.length >= 2;
   .recente:hover .recente__titolo { color: var(--accent-dark); }
   .cuoricino { width: 15px; height: 15px; fill: var(--accent); vertical-align: -2px; margin-right: 2px; }
 
-  .due-col { display: grid; gap: 40px; align-items: center; }
+  .due-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; align-items: center; }
+  .due-col > * { min-width: 0; }
   .due-col--top { align-items: start; }
-  @media (min-width: 900px) { .due-col { grid-template-columns: 1fr 1fr; gap: 64px; } }
+  @media (min-width: 900px) { .due-col { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; } }
 
   .ritratto { max-width: 440px; width: 100%; height: auto; border-radius: var(--r-box); }
 
   .contatti { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 6px; }
-  .contatti li { display: flex; align-items: center; gap: 14px; color: var(--accent-dark); }
-  .contatti a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--ink); font-weight: 500; }
+  .contatti li { display: flex; align-items: center; gap: 14px; color: var(--accent-dark); min-width: 0; }
+  .contatti li > :global(svg) { flex: none; }
+  .contatti a { display: inline-flex; align-items: center; min-height: var(--tap); min-width: 0; overflow-wrap: anywhere; color: var(--ink); font-weight: 500; }
   .contatti a:hover { color: var(--accent-dark); }
 </style>
