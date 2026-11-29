@@ -6,10 +6,11 @@ import { categorieGestione } from '../../lib/gestione';
 export const prerender = false;
 
 const categorie = await categorieGestione(Astro.locals.runtime.env.DB);
+const ai = !!Astro.locals.runtime.env.ANTHROPIC_API_KEY; // proposte automatiche di titolo e descrizione
 ---
 <Gestione titolo="Aggiungi nuovi lavori" attiva="aggiungi">
   <div class="wrap g-griglia">
-    <section class="g-passi" aria-labelledby="t-aggiungi">
+    <section class="g-passi" aria-labelledby="t-aggiungi" data-ai={ai ? "1" : undefined}>
       <h1 id="t-aggiungi">Aggiungi nuovi lavori</h1>
       <p class="lead">Scegli la categoria, aggiungi le foto e premi Pubblica.</p>
 
@@ -171,7 +172,7 @@ const categorie = await categorieGestione(Astro.locals.runtime.env.DB);
   .anteprima[data-stato='errore'] .anteprima__img { outline: 3px solid #B3261E; outline-offset: -3px; }
   .anteprima[data-stato='errore'] .anteprima__stato { color: #8C1D18; font-weight: 500; }
   .anteprima__riprova { justify-self: start; border: 0; background: none; padding: 4px 0; color: var(--accent-dark); font: 600 15px var(--font-sans); text-decoration: underline; cursor: pointer; min-height: var(--tap); }
-  @media (pointer: coarse) and (max-width: 759px) { .anteprima__titolo { display: none; } }
+  @media (pointer: coarse) and (max-width: 759px) { .g-passi:not([data-ai]) .anteprima__titolo { display: none; } }
 
   .g-esito { margin-bottom: 20px; padding: 18px 22px; border-radius: var(--r-box); background: var(--accent-soft); border: 1px solid var(--accent-border); }
   .g-esito p { margin: 0 0 10px; font: 600 20px/1.35 var(--font-serif); }

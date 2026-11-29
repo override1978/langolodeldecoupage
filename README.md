@@ -30,6 +30,7 @@ Anteprima delle palette per Maria Carla: aggiungere `?palette=blu` o `?palette=p
 - Deploy a mano: `npm run deploy`.
 - Dati di prova sul D1/R2 veri: `npm run db:prova:remoto` (cancella e riscrive tutto: non usarlo dopo la migrazione delle foto vere).
 - Lavori dal vecchio sito sul D1/R2 veri: `npm run importa:remoto` (rilanciabile: sostituisce solo le foto importate `wp-…` e toglie i segnaposto `prova/…`; le foto caricate dalla gestione restano).
+- Proposte di titolo e descrizione con Claude: secret `ANTHROPIC_API_KEY` (`npx wrangler secret put ANTHROPIC_API_KEY`; in locale in `.dev.vars`). Senza chiave i pulsanti non compaiono. Per i lavori importati: `node scripts/proponi-titoli.mjs --remote` (crea `revisione-titoli.html`), poi `--remote --applica`.
 - Modulo contatti: i messaggi finiscono sempre nella tabella D1 `messaggi`, poi partono per email con Email Routing (mittente `EMAIL_MITTENTE`, destinatario nel secret `EMAIL_DESTINAZIONE`: `npx wrangler secret put EMAIL_DESTINAZIONE`). Il destinatario va verificato in Email Routing → Destination addresses.
 
 ## Struttura

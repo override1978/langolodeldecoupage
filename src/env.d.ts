@@ -12,6 +12,7 @@ interface Env {
   EMAIL?: import('@cloudflare/workers-types').SendEmail;     // Email Routing (send_email)
   EMAIL_MITTENTE?: string;                                   // es. sito@langolodeldecoupage.app
   EMAIL_DESTINAZIONE?: string;                               // secret: casella di Maria Carla
+  ANTHROPIC_API_KEY?: string;                                // secret: proposte di titolo e descrizione
   LIMITE_CONTATTI?: import('@cloudflare/workers-types').RateLimit;
 }
 

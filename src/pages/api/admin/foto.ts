@@ -16,6 +16,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const foto = await pubblicaFoto(locals.runtime.env.DB, locals.runtime.env.FOTO, {
       categoriaId: String(dati.get('categoriaId') ?? ''),
       titolo: String(dati.get('titolo') ?? ''),
+      descrizione: String(dati.get('descrizione') ?? ''),
       larghezza: Number(dati.get('larghezza')),
       altezza: Number(dati.get('altezza')),
       file: { s400: file('s400'), s1200: file('s1200'), s2400: file('s2400') },

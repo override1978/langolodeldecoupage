@@ -1,8 +1,24 @@
 // Schermata "Aggiungi nuovi lavori": categoria → foto → Pubblica.
-import { ridimensiona } from './ridimensiona';
+import { ridimensiona, type Varianti } from './ridimensiona';
 
 type Stato = 'attesa' | 'lavoro' | 'fatta' | 'errore';
-interface Voce { id: string; file: File; stato: Stato; li: HTMLLIElement; url: string; }
+interface Voce {
+  id: string; file: File; stato: Stato; li: HTMLLIElement; url: string;
+  varianti?: Promise<Varianti>; // preparata subito se le proposte automatiche sono attive
+  proposta?: Promise<void>;
+  descrizione?: string;         // proposta dall'AI (modificabile poi in "I tuoi lavori")
+}
+
+// Proposte automatiche (Claude): la pagina le attiva solo se il Worker ha la chiave
+const AI = document.querySelector<HTMLElement>('.g-passi')?.dataset.ai === '1';
+
+// Una foto alla volta: ridimensionare molte foto insieme mette in crisi i telefoni
+let fila: Promise<unknown> = Promise.resolve();
+function inFila<T>(lavoro: () => Promise<T>): Promise<T> {
+  const p = fila.then(lavoro, lavoro);
+  fila = p.catch(() => undefined);
+  return p;
+}
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const sceltaCat = $<HTMLDivElement>('#scelta-cat');
@@ -123,11 +139,35 @@ function aggiungiFile(files: FileList | null) {
     img.onerror = () => { img.removeAttribute('src'); }; // es. HEIC su browser che non lo mostrano: verrà comunque provato
     li.querySelector('.anteprima__togli')!.addEventListener('click', () => togli(id));
     elencoFoto.append(li);
-    voci.push({ id, file, stato: 'attesa', li, url });
+    const voce: Voce = { id, file, stato: 'attesa', li, url };
+    voci.push(voce);
+    if (AI) avviaProposta(voce);
   }
   if (scartate) mostraEsito(`${scartate === 1 ? 'Un file non è una foto ed è stato saltato' : `${scartate} file non sono foto e sono stati saltati`}.`, true);
   aggiorna();
 }
+
+/** Prepara la foto e chiede a Claude titolo e descrizione; riempie il titolo solo se è ancora vuoto. */
+function avviaProposta(v: Voce) {
+  const campo = v.li.querySelector<HTMLInputElement>('.anteprima__titolo')!;
+  campo.placeholder = 'Sto pensando a un titolo…';
+  v.varianti = inFila(() => ridimensiona(v.file));
+  v.proposta = v.varianti.then(async (r) => {
+    const dati = new FormData();
+    dati.set('immagine', r.s1200);
+    const cat = categoriaScelta();
+    if (cat) dati.set('categoriaId', cat.value);
+    const risposta = await fetch('/api/admin/proponi', { method: 'POST', body: dati });
+    if (!risposta.ok) throw new Error();
+    const p = (await risposta.json()) as { titolo: string; descrizione: string };
+    if (!campo.value.trim()) campo.value = p.titolo;
+    v.descrizione = p.descrizione;
+  }).catch(() => undefined).finally(() => { campo.placeholder = 'Titolo (facoltativo)'; });
+}
+
+/** Aspetta una promessa al massimo per `ms` millisecondi. */
+const alMassimo = (p: Promise<unknown> | undefined, ms: number) =>
+  Promise.race([p ?? Promise.resolve(), new Promise((ok) => setTimeout(ok, ms))]);
 
 function togli(id: string) {
   const i = voci.findIndex((v) => v.id === id);
@@ -199,10 +239,13 @@ async function pubblica() {
   for (const v of coda) {
     try {
       impostaStato(v, 'lavoro', 'Preparo la foto…');
-      const r = await ridimensiona(v.file);
+      const r = await (v.varianti ?? ridimensiona(v.file)).catch(() => ridimensiona(v.file));
+      // se la proposta del titolo sta arrivando, la aspetto un poco
+      if (!v.li.querySelector<HTMLInputElement>('.anteprima__titolo')!.value.trim()) await alMassimo(v.proposta, 20_000);
       const dati = new FormData();
       dati.set('categoriaId', cat.value);
       dati.set('titolo', v.li.querySelector<HTMLInputElement>('.anteprima__titolo')!.value);
+      if (v.descrizione) dati.set('descrizione', v.descrizione);
       dati.set('larghezza', String(r.larghezza));
       dati.set('altezza', String(r.altezza));
       dati.set('s400', r.s400);

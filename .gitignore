@@ -6,3 +6,6 @@ dist/
 .wrangler/
 .claude/
 .dev.vars
+
+# revisione delle proposte di titoli (generata da scripts/proponi-titoli.mjs)
+revisione-titoli.html

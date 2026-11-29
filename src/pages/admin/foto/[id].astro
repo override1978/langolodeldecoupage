@@ -16,6 +16,7 @@ const prec = i > 0 ? sorelle[i - 1] : undefined;
 const succ = i >= 0 && i < sorelle.length - 1 ? sorelle[i + 1] : undefined;
 const tornaA = `/admin/lavori${foto.categoriaSlug ? `?categoria=${foto.categoriaSlug}` : ''}`;
 const disp = foto.disponibilita ?? '';
+const ai = !!Astro.locals.runtime.env.ANTHROPIC_API_KEY;
 ---
 <Gestione titolo={foto.titolo ? `Modifica: ${foto.titolo}` : 'Modifica lavoro'} attiva="lavori">
   <div class="wrap m-pagina">
@@ -29,6 +30,13 @@ const disp = foto.disponibilita ?? '';
 
       <form id="modifica" class="m-form" data-id={foto.id} data-succ={succ?.id ?? ''} novalidate>
         <h1>Modifica lavoro</h1>
+
+        {ai && (
+          <div class="m-ai">
+            <button type="button" class="btn btn--secondary" id="proponi">✨ Proponi titolo e descrizione</button>
+            <p id="esito-ai" class="m-ai__esito" role="status" aria-live="polite"></p>
+          </div>
+        )}
 
         <div class="m-campo">
           <label for="titolo">Titolo</label>
@@ -100,6 +108,9 @@ const disp = foto.disponibilita ?? '';
   .m-img a { font-weight: 600; display: inline-flex; align-items: center; min-height: var(--tap); }
   .m-form { background: var(--surface); border-radius: var(--r-box); padding: clamp(20px, 4vw, 32px); display: grid; gap: 20px; }
   .m-form h1 { font-size: clamp(28px, 5vw, 36px); margin: 0; }
+  .m-ai { display: grid; gap: 8px; justify-items: start; }
+  .m-ai__esito { margin: 0; font-size: 16px; color: var(--ink-3); }
+  .m-ai__esito:empty { display: none; }
   .m-campo { display: grid; gap: 6px; border: 0; padding: 0; margin: 0; min-width: 0; }
   .m-campo label, .m-campo legend { font-weight: 600; font-size: 17px; padding: 0; margin-bottom: 6px; }
   .facoltativo { font-weight: 400; color: var(--ink-3); }
@@ -173,6 +184,27 @@ const disp = foto.disponibilita ?? '';
       esito.textContent = (err as Error).message;
     } finally {
       bottoni.forEach((b) => (b.disabled = false));
+    }
+  });
+
+  // Proposta automatica (Claude): riempie titolo e descrizione, da rivedere prima di salvare
+  const proponi = document.querySelector<HTMLButtonElement>('#proponi');
+  proponi?.addEventListener('click', async () => {
+    const esitoAi = document.querySelector<HTMLParagraphElement>('#esito-ai')!;
+    proponi.disabled = true;
+    esitoAi.textContent = 'Sto guardando la foto…';
+    try {
+      const r = await fetch('/api/admin/proponi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fotoId: id }) });
+      const p = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(p.errore ?? 'Proposta non riuscita.');
+      form.querySelector<HTMLInputElement>('#titolo')!.value = p.titolo;
+      form.querySelector<HTMLTextAreaElement>('#descrizione')!.value = p.descrizione;
+      modificato = true;
+      esitoAi.textContent = 'Ecco una proposta: correggi se serve, poi premi Salva.';
+    } catch (err) {
+      esitoAi.textContent = (err as Error).message;
+    } finally {
+      proponi.disabled = false;
     }
   });
 

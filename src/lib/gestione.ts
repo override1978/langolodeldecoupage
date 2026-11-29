@@ -71,6 +71,7 @@ export async function creaCategoria(db: D1Database, nome: string): Promise<Categ
 export interface NuovaFoto {
   categoriaId: string;
   titolo?: string;
+  descrizione?: string;
   larghezza: number;
   altezza: number;
   file: { s400: Blob; s1200: Blob; s2400: Blob };
@@ -94,6 +95,7 @@ export async function pubblicaFoto(db: D1Database, r2: R2Bucket, f: NuovaFoto) {
   }
 
   const titolo = f.titolo?.trim().replace(/\s+/g, ' ').slice(0, 120) || null;
+  const descrizione = f.descrizione?.trim().slice(0, 1000) || null;
   const id = crypto.randomUUID();
   const slug = await slugLibero(
     async (s) => !!(await db.prepare('SELECT 1 FROM foto WHERE categoria_id = ? AND slug = ?').bind(categoria.id, s).first()),
@@ -112,9 +114,9 @@ export async function pubblicaFoto(db: D1Database, r2: R2Bucket, f: NuovaFoto) {
   const pubblicataIl = new Date().toISOString();
 
   try {
-    await db.prepare(`INSERT INTO foto (id, categoria_id, slug, titolo, chiave_400, chiave_1200, chiave_2400,
-        larghezza, altezza, in_evidenza, ordine, pubblicata_il) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`)
-      .bind(id, categoria.id, slug, titolo, chiavi.s400, chiavi.s1200, chiavi.s2400, f.larghezza, f.altezza, ordine, pubblicataIl)
+    await db.prepare(`INSERT INTO foto (id, categoria_id, slug, titolo, descrizione, chiave_400, chiave_1200, chiave_2400,
+        larghezza, altezza, in_evidenza, ordine, pubblicata_il) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`)
+      .bind(id, categoria.id, slug, titolo, descrizione, chiavi.s400, chiavi.s1200, chiavi.s2400, f.larghezza, f.altezza, ordine, pubblicataIl)
       .run();
   } catch (e) {
     await r2.delete(Object.values(chiavi)); // niente file orfani su R2
