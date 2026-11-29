@@ -2,7 +2,8 @@
 import Base from '../layouts/Base.astro';
 import { sito } from '../config';
 
-// TESTI PROVVISORI: vanno sostituiti con la bio di Maria Carla (o la sua versione riassunta) e fatti rileggere a lei.
+// Testi ripresi dalla pagina "Chi sono" del vecchio sito (parole di Maria Carla, con piccole correzioni):
+// da farle rileggere.
 const materiali = ['Stucco', 'Malta', 'Pennelli', 'Carta', 'Colori'];
 
 const persona = {
@@ -13,7 +14,7 @@ const persona = {
   url: new URL('/chi-sono', Astro.site).href,
 };
 ---
-<Base titolo="Chi sono" descrizione={`${sito.autrice}: la passione per il decoupage, il laboratorio in soffitta e i materiali con cui lavoro.`} attiva="chi-sono">
+<Base titolo="Chi sono" descrizione={`${sito.autrice}: infermiera professionale con la passione per il decoupage, il laboratorio in mansarda e i materiali con cui lavoro.`} attiva="chi-sono">
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(persona)} />
 
   <section class="section">
@@ -21,25 +22,25 @@ const persona = {
       <div>
         <span class="eyebrow">Chi sono</span>
         <h1>{sito.autrice}</h1>
-        <p class="lead">Benvenuta, o benvenuto. Sono io che sto dietro a ogni lavoro che trovi su questo sito.</p>
+        <p class="lead">Benvenuta, o benvenuto. Sono Maria Carla Vallino, un'infermiera professionale che a un certo punto è stata folgorata da questo creativo e stimolante hobby.</p>
       </div>
-      <div class="ritratto" role="img" aria-label="Foto di Maria Carla (segnaposto)"></div>
+      <img class="ritratto" src="/immagini/maria-carla.webp" width="451" height="429" alt="Maria Carla Vallino" />
     </div>
   </section>
 
   <section class="section section--white">
     <div class="wrap blocchi">
       <article>
-        <h2>Come è cominciato</h2>
-        <p>Il decoupage è entrato nella mia vita quasi per caso, con un primo oggetto da rinnovare. Da allora non ho più smesso: ogni lavoro mi insegna qualcosa di nuovo.</p>
+        <h2>Il mio laboratorio in mansarda</h2>
+        <p>Da allora la mansarda di casa (inizialmente condivisa con mio marito) si è trasformata nel mio personale laboratorio, dove sperimentare nuove idee e dare libero sfogo alla creatività.</p>
       </article>
       <article>
-        <h2>Il mio laboratorio in soffitta</h2>
-        <p>Lavoro nella mia soffitta, tra carte, barattoli e pennelli. È il mio angolo: da qui il nome del sito.</p>
+        <h2>Immaginare, creare, condividere</h2>
+        <p>È questo che c'è dietro il mio sito. Qui trovi i miei lavori: spero che ti piacciano, e se vuoi condividere pareri e idee, scrivimi.</p>
       </article>
       <article>
         <h2>Con cosa lavoro</h2>
-        <p>Pochi materiali, usati con pazienza:</p>
+        <p>Tra stucco, malta, pennelli, carta e colori, anche i gatti hanno rischiato di essere decoupageati 🙂</p>
         <ul class="materiali">
           {materiali.map((m) => <li>{m}</li>)}
         </ul>
@@ -64,7 +65,7 @@ const persona = {
 <style>
   .apertura { display: grid; gap: 40px; align-items: center; }
   @media (min-width: 900px) { .apertura { grid-template-columns: 1.2fr 1fr; gap: 64px; } }
-  .ritratto { aspect-ratio: 4 / 5; width: 100%; max-width: 440px; justify-self: center; border-radius: var(--r-box); background: linear-gradient(160deg, #D6A57E, #A7867A); }
+  .ritratto { width: 100%; max-width: 440px; height: auto; justify-self: center; border-radius: var(--r-box); }
 
   .blocchi { display: grid; gap: 40px; }
   @media (min-width: 900px) { .blocchi { grid-template-columns: repeat(3, 1fr); gap: 48px; } }

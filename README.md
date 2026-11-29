@@ -11,6 +11,7 @@ nvm use
 npm install
 npm run db:migra     # crea le tabelle nel D1 locale
 npm run db:prova     # carica 8 categorie e 53 foto segnaposto (D1 + R2 locali)
+npm run importa      # importa i lavori dal vecchio sito WordPress (D1 + R2 locali)
 npm run dev          # http://localhost:4321
 npm run preview      # build + Worker locale come in produzione: http://localhost:8787
 ```
@@ -28,6 +29,7 @@ Anteprima delle palette per Maria Carla: aggiungere `?palette=blu` o `?palette=p
 - Deploy automatico da GitHub (Workers Builds): comando di build `npm run build`, comando di deploy `npm run deploy:cloudflare` (applica le migrazioni D1 e pubblica).
 - Deploy a mano: `npm run deploy`.
 - Dati di prova sul D1/R2 veri: `npm run db:prova:remoto` (cancella e riscrive tutto: non usarlo dopo la migrazione delle foto vere).
+- Lavori dal vecchio sito sul D1/R2 veri: `npm run importa:remoto` (rilanciabile: sostituisce solo le foto importate `wp-…` e toglie i segnaposto `prova/…`; le foto caricate dalla gestione restano).
 
 ## Struttura
 

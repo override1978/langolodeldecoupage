@@ -12,7 +12,9 @@
     "db:prova": "node scripts/dati-di-prova.mjs",
     "db:migra:remoto": "wrangler d1 migrations apply DB --remote",
     "db:prova:remoto": "node scripts/dati-di-prova.mjs --remote",
-    "deploy:cloudflare": "wrangler d1 migrations apply DB --remote && wrangler deploy"
+    "deploy:cloudflare": "wrangler d1 migrations apply DB --remote && wrangler deploy",
+    "importa": "node scripts/importa-vecchio-sito.mjs",
+    "importa:remoto": "node scripts/importa-vecchio-sito.mjs --remote"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^12.6.13",
